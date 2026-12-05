@@ -1,7 +1,0 @@
-**/__pycache__/
-*.py[cod]
-metaflow/practice/.metaflow/
-metaflow/practice/.metaflow_spin/
-metaflow/practice/artifacts/
-metaflow/presentation_files/
-metaflow/presentation.html

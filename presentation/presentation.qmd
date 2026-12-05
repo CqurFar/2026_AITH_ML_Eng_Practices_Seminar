@@ -411,7 +411,7 @@ python model_selection.py resume  # ветки переиспользуются
 ::::
 
 ::: {.notes}
-Полный код ModelSelectionFlow лежит в metaflow/seminar.md (приложение A). Сценарий: start загружает breast cancer, делит train/test, запускает model_logreg и model_rf; join собирает results, выбирает лучшую модель по accuracy и переносит однозначные артефакты; finalize без ready.txt бросает RuntimeError; после создания ready.txt resume переиспользует start и обе ветки, выполняя только finalize и end. Доступ к результату: Flow("ModelSelectionFlow").latest_successful_run.data.best_model и Step(...).task.data.metrics.
+Полный код ModelSelectionFlow – в исходном тексте семинара. Сценарий: start загружает breast cancer, делит train/test, запускает model_logreg и model_rf; join собирает results, выбирает лучшую модель по accuracy и переносит однозначные артефакты; finalize без ready.txt бросает RuntimeError; после создания ready.txt resume переиспользует start и обе ветки, выполняя только finalize и end. Доступ к результату: Flow("ModelSelectionFlow").latest_successful_run.data.best_model и Step(...).task.data.metrics.
 :::
 
 ## Надёжность и чекпоинты {#reliability}

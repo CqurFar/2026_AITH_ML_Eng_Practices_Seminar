@@ -1,0 +1,5 @@
+/.metaflow/
+/.metaflow_spin/
+/artifacts/
+__pycache__/
+*.py[cod]
