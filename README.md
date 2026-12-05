@@ -2,7 +2,7 @@
 
 Учебный проект по Metaflow: граф шагов, артефакты, ветвления, `resume` и `spin` на примере классификации вредоносного ПО.
 
-Презентация – [presentation/presentation.qmd](presentation/presentation.qmd)
-Материалы – [site/index.qmd](site/index.qmd)
+Презентация – https://cqurfar.github.io/2026_AITH_ML_Eng_Practices_Seminar/presentation/
+Материалы – https://cqurfar.github.io/2026_AITH_ML_Eng_Practices_Seminar/
 
-В репозитории: Quarto-сайт, RevealJS-презентация и практический ноутбук [practice/practice.ipynb](practice/practice.ipynb).
+В репозитории: Quarto-сайт, RevealJS-презентация и практический ноутбук `practice/practice.ipynb`.

@@ -1,0 +1,38 @@
+name: Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: quarto-dev/quarto-actions/setup@v2
+      - name: Render site
+        run: quarto render site
+      - name: Render presentation
+        run: quarto render presentation/presentation.qmd
+      - name: Assemble Pages
+        run: |
+          mkdir -p _site/presentation
+          cp -r site/_site/. _site/
+          cp presentation/presentation.html _site/presentation/index.html
+          cp -r presentation/presentation_files _site/presentation/presentation_files
+          cp -r presentation/assets _site/presentation/assets
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
