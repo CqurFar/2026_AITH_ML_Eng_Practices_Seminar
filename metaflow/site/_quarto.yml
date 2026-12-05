@@ -1,0 +1,19 @@
+project:
+  type: website
+  output-dir: _site
+
+lang: ru
+
+website:
+  title: "Metaflow"
+
+format:
+  html:
+    theme:
+      - cosmo
+      - styles.scss
+    toc: true
+    toc-location: right
+    toc-depth: 2
+    code-copy: true
+    code-overflow: wrap

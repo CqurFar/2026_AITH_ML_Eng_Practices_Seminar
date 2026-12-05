@@ -1,0 +1,7 @@
+{
+  "raw_path": "data/cybersequrity.csv",
+  "processed_dir": "artifacts/data",
+  "artifacts_dir": "artifacts/cyber",
+  "approval_file": "artifacts/cyber/approval.json",
+  "timeout_seconds": 600
+}

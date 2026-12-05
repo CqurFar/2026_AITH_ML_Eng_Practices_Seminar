@@ -1,0 +1,571 @@
+---
+pagetitle: "Metaflow: артефакты и возобновление запуска"
+format:
+  revealjs:
+    theme:
+      - default
+      - custom.scss
+    width: 1280
+    height: 720
+    margin: 0.05
+    center: false
+    slide-number: true
+    progress: true
+    controls: true
+    hash: true
+    transition: fade
+    background-transition: fade
+    code-copy: true
+    code-overflow: wrap
+    highlight-style: github
+---
+
+## Metaflow: артефакты и возобновление запуска {#slide-title .title-slide}
+
+:::: {.columns}
+::: {.column width="57%"}
+::: {.title-kicker}
+Metaflow · от ноутбука до продакшена
+:::
+
+::: {.title-lead}
+Как описать ML-пайплайн как граф шагов, сохранять артефакты и продолжать запуск после сбоя
+:::
+
+::: {.tags}
+[`FlowSpec`]{.tag} [`@step`]{.tag} [`artifacts`]{.tag} [`resume`]{.tag} [`spin`]{.tag}
+:::
+:::
+
+::: {.column width="43%"}
+![Metaflow](assets/01-title.png){.title-art}
+:::
+::::
+
+::: {.notes}
+Тема семинара 3.3: артефакты и возобновление запуска Metaflow. Демо не запускаем вживую: показываем граф, ключевые фрагменты кода и команды.
+:::
+
+## Как появился Metaflow {#history}
+
+:::: {.columns}
+::: {.column width="45%"}
+**История:** Metaflow создан в Netflix как внутренний инструмент для команд Data Science и ML. В 2019 году исходный код открыт под лицензией **Apache 2.0**. Сегодня его используют Netflix и сотни компаний – от классической статистики до deep learning.
+
+**Проблема:** ноутбуки и скрипты хороши для исследования, но плохо переносятся в production: теряются версии данных, параметров и кода
+
+::: {.takeaway}
+Metaflow начинает с локального запуска без инфраструктуры и позволяет расти до production без переписывания логики
+:::
+:::
+
+::: {.column width="55%"}
+![Prototype → Scaling → Production](assets/02-lifecycle.png)
+
+::: {.figure-caption}
+Один flow от ноутбука до продакшен-систем
+:::
+:::
+::::
+
+::: {.notes}
+Metaflow создан в Netflix для повышения продуктивности data scientists и ML-инженеров. Исходный код открыт в 2019 году под Apache 2.0. Ключевая идея – local-first: прототип запускается на ноутбуке без инфраструктуры, а затем тот же flow можно масштабировать и выводить в production.
+:::
+
+## Что даёт Metaflow: единый API {#capabilities}
+
+:::: {.columns}
+::: {.column width="52%"}
+- **Modeling** – любые Python-библиотеки доступны во всех средах
+- **Deployment** – production-оркестрация и развёртывание
+- **Versioning** – автоматический учёт flow, запусков и артефактов
+- **Orchestration** – описание графа шагов (workflow) и локальная проверка
+- **Compute** – использование вашего облачного аккаунта, вычислительных кластеров и Kubernetes
+- **Data** – передача данных между шагами, доступ к хранилищам и data lake
+
+::: {.takeaway}
+Metaflow не заменяет инструменты моделирования, а объединяет код, данные, вычисления и инфраструктуру в одном Python API
+:::
+:::
+
+::: {.column width="48%"}
+![Шесть слоёв единого API Metaflow](assets/03-capabilities.png)
+:::
+::::
+
+::: {.notes}
+По официальной документации Metaflow даёт единый API для всего стека инфраструктуры, который нужен data science и ML-проектам: modeling, deployment, versioning, orchestration, compute и data.
+:::
+
+## Фокус и сценарии использования {#scenarios}
+
+:::: {.columns}
+::: {.column width="42%"}
+![Ценность для DS и инфраструктурная сложность](assets/04-priorities.png){.figure-small}
+:::
+
+::: {.column width="58%"}
+::: {.scenario-list}
+- **Коллаборация** – разобрать чужой сбой по Run, Step и артефактам через Client API (доступ к прошлым запускам из Python)
+- **Продолжение после сбоя** – `resume` переиспользует успешные шаги
+- **Гибридный запуск** – часть шагов локально, часть в облаке через `@kubernetes` / `@batch`
+- **Анализ экспериментов** – сравнить запуски и метрики через Client API и карточки
+- **Разные версии зависимостей** – `@conda_base`, `@pypi` или отдельные образы
+:::
+:::
+::::
+
+::: {.takeaway}
+Сценарии держатся на трёх механизмах:
+
+- успешный шаг сохраняет артефакты `self.*`;
+- `resume` переиспользует успешные шаги;
+- декораторы описывают ресурсы и окружение без правки логики.
+:::
+
+::: {.notes}
+Дата-сайентист больше всего ценит моделирование и развёртывание, а инфраструктурная сложность растёт к data и compute. Metaflow скрывает эту сложность за Python API и декораторами. Пять сценариев из исходного текста – это не отдельные продукты, а следствия одной модели выполнения.
+:::
+
+## Граф и базовый Flow {#flow}
+
+:::: {.columns}
+::: {.column width="46%"}
+**Термины графа:**
+
+- **Workflow** – последовательность операций
+- **Directed Graph** – вершины-операции и рёбра-зависимости
+- **DAG** – ориентированный граф без циклов: по рёбрам нельзя вернуться в исходную вершину
+
+Сущности вложены друг в друга: `Flow → Run → Step → Task`.
+
+- **FlowSpec** – базовый класс; flow описывается его наследником
+- **Step** – метод с `@step`, точка сохранения артефактов; в flow обязательны `start` и `end`
+- **Run** – конкретный запуск flow; **Task** – выполнение step в run
+- **Переходы** – `self.next(...)`
+- **Артефакты** – `self.x = ...`
+:::
+
+::: {.column width="54%"}
+![Линейный граф start → a → end](assets/05-linear-flow.png){.figure-small}
+
+::: {.code-tight}
+```python
+from metaflow import FlowSpec, step
+
+class LinearFlow(FlowSpec):
+    @step
+    def start(self):
+        self.message = "hello"
+        self.next(self.a)
+
+    @step
+    def a(self):
+        self.next(self.end)
+
+    @step
+    def end(self):
+        print(self.message)
+
+if __name__ == "__main__":
+    LinearFlow()
+```
+:::
+
+`python linear.py run` · `python linear.py show`
+:::
+::::
+
+::: {.notes}
+Metaflow следует dataflow-парадигме: программа описывается как ориентированный граф операций. Flow – граф, step – вершина, self.next задаёт рёбра. В каждом flow обязательны start и end; выполнение начинается со start и считается успешным, когда завершился end. Любой self.*, созданный в step, становится артефактом.
+:::
+
+## Ветвление и join {#transitions}
+
+:::: {.columns}
+::: {.column width="51%"}
+![Ветвление start → a / b → join → end](assets/06-branch.png){.figure-small}
+
+*a и b на схеме – условные имена веток*
+
+- **branch/join:** `self.next(self.model_logreg, self.model_rf)` → `join(self, inputs)`
+- ветки создают собственные артефакты `model_name` и `metrics`
+- **merge_artifacts(inputs, ...)** переносит однозначные артефакты; конфликтующие разрешаются явно
+:::
+
+::: {.column width="49%"}
+::: {.code-tight}
+```python
+@step
+def start(self):
+    self.next(self.model_logreg, self.model_rf)
+
+@step
+def join(self, inputs):
+    self.results = {
+        inp.model_name: inp.metrics for inp in inputs
+    }
+    self.merge_artifacts(
+        inputs, exclude=["model_name", "metrics"]
+    )
+    self.next(self.finalize)
+```
+:::
+
+::: {.takeaway}
+Ветки branch должны сходиться в join; flow остаётся DAG, а данные между ветками передаются явно
+:::
+:::
+::::
+
+::: {.notes}
+В branch шаги a и b (условные имена; в коде – model_logreg и model_rf) выполняются независимо; join получает inputs и решает, как объединить артефакты. Одинаковые имена с разными значениями создают неоднозначность, поэтому в merge_artifacts нужно явно указать exclude или include.
+:::
+
+## Другие переходы: foreach, conditionals, recursion {#more-transitions}
+
+:::: {.columns}
+::: {.column width="55%"}
+**Foreach**
+
+![Foreach: start → a → join](assets/14-foreach.png){.figure-small}
+
+`self.next(self.process, foreach="items")` – копии шага по элементам списка-артефакта; текущий элемент – `self.input`; затем обязателен `join`
+:::
+
+::: {.column width="45%"}
+**Conditionals (2.18+)**
+
+![Conditional branching](assets/15-conditionals.png){.figure-small}
+
+`self.next({"head": self.head, "tails": self.tails}, condition="choice")` – выполняется ровно одна ветка по значению артефакта, `join` не нужен
+:::
+::::
+
+**Recursion (2.18+)**
+
+![Recursion](assets/16-recursion.png){.figure-small}
+
+`self.next({True: self.loop, False: self.end}, condition="again")` – один шаг повторяет себя по условию; циклы между разными шагами запрещены
+
+::: {.notes}
+Foreach – динамический параллелизм по элементам списка-артефакта, каждый элемент выполняется отдельным Task; после цикла обязателен join. Conditionals выбирают одну ветку по значению артефакта: ключи словаря – значения артефакта. Recursion – частный случай условного самоперехода одного шага; граф между разными шагами остаётся ациклическим.
+:::
+
+## Артефакты, Parameters, Configs {#artifacts}
+
+::: {.scope-figure}
+![Области видимости Configs / Parameters / Artifacts](assets/07-artifacts-scopes.png){.figure-small}
+:::
+
+:::: {.cards-3}
+::: {.card}
+**Artifact**
+
+`self.metrics = {"accuracy": 0.95}` – атрибут `self.*`; сохраняется после step, доступен дальше, в Client API и карточках
+:::
+
+::: {.card}
+**Parameter**
+
+`alpha = Parameter("alpha", default=0.01, type=float)` – атрибут класса flow, run-scoped, CLI `python flow.py run --alpha 0.2`, read-only
+:::
+
+::: {.card}
+**Config**
+
+`config = Config("config", default="config.json")` – flow/deployment-scoped (2.13+); декораторы через `config_expr`, например `@timeout(seconds=config.timeout)`; CLI `--config config config.json` до `run`, read-only
+:::
+::::
+
+::: {.takeaway}
+Все три сущности сохраняются в запуске и доступны как read-only:
+
+- **Artifact** – данные шага `self.*`; доступен следующим шагам и после запуска;
+- **Parameter** – вход конкретного запуска, задаётся в CLI;
+- **Config** – настройки flow и декораторов до запуска (2.13+).
+
+При `resume` Parameters и Configs не меняются.
+:::
+
+::: {.notes}
+Артефакты – это любые значения self.*, созданные в step. Parameters задаются перед запуском через CLI и типизируются по default или type. Configs появились в 2.13 и позволяют настраивать сам flow и декораторы до выполнения; конфиг читается раньше parameters и сохраняется в запуске. Все три конструкции доступны как read-only артефакты.
+:::
+
+## Доступ к артефактам: Client API и карточки {#client-api}
+
+:::: {.columns}
+::: {.column width="52%"}
+![Иерархия объектов Client API](assets/08-client-api-hierarchy.png){.figure-small}
+
+::: {.code-tight}
+```python
+from metaflow import Flow, Step
+run = Flow("LinearFlow").latest_successful_run
+step = Step(f"{run.pathspec}/a")
+print(run.data.message, step.task.data.message)
+```
+:::
+
+- `latest_run` – последний запуск; `latest_successful_run` – последний успешный
+- pathspec: `Flow/run/step/task`; граф flow: `python flow.py show`
+:::
+
+::: {.column width="48%"}
+![Пример Default Card](assets/09-card-example.png){.figure-small}
+
+- `@card` показывает параметры, артефакты и DAG
+- `python flow.py card view a`
+- `python flow.py card server` → `localhost:8324`
+:::
+::::
+
+::: {.notes}
+Client API используется в ноутбуках и скриптах для инспекции результатов прошлых запусков: Metaflow → Flow → Run → Step → Task → DataArtifact. Run.data – быстрый доступ к данным задачи шага end. По умолчанию Client API фильтрует объекты по текущему namespace. Default Card сохраняется и версионируется вместе с задачей; локальный viewer поднимается на localhost:8324. Пример использует LinearFlow со слайда про базовый flow.
+:::
+
+## Сбой, resume и spin {#resume-spin}
+
+:::: {.columns}
+::: {.column width="43%"}
+![run / resume / spin](assets/10-run-resume-spin.png){.figure-small}
+:::
+
+::: {.column width="57%"}
+### resume
+
+```bash
+python flow.py resume
+python flow.py resume --origin-run-id 3
+python flow.py resume start
+```
+
+- успешные шаги переиспользуются, создаётся новый run id
+- Parameters и Configs берутся из исходного run – менять их нельзя
+
+### spin (2.19+)
+
+```bash
+python flow.py spin model_logreg --persist
+```
+
+- один шаг на входных артефактах последнего или указанного run
+- по умолчанию не пишет метаданные и артефакты, не работает удалённо
+- `--persist` сохраняет в `.metaflow_spin`; `--artifacts-module` – файл с `ARTIFACTS`; не замена `resume`
+:::
+::::
+
+::: {.notes}
+При ошибке шага flow останавливается, но артефакты успешных шагов уже сохранены. resume запускает новый run, переиспользуя успешные шаги: по умолчанию с упавшего шага, с --origin-run-id можно указать конкретный старый запуск, а resume start – начать с более раннего шага. Parameters и Configs при resume менять нельзя. spin появился в 2.19: он выполняет один шаг на входных артефактах последнего или указанного запуска, по умолчанию ничего не пишет в метаданные и не работает удалённо; --persist сохраняет результат в .metaflow_spin, прочитать его можно через inspect_spin(...).
+:::
+
+## Пример: две параллельные модели и resume {#example}
+
+:::: {.columns}
+::: {.column width="58%"}
+![Граф демо-flow](assets/11-demo-flow.png){.figure-small}
+
+- `start` делит данные и запускает `model_logreg` и `model_rf`
+- ветки сохраняют `metrics`; `join` выбирает `best_model` по accuracy
+- `finalize` падает без `ready.txt`; после `resume` успешные шаги не пересчитываются
+- `sklearn.datasets.load_breast_cancer()`, локальный CPU, без сети
+:::
+
+::: {.column width="42%"}
+::: {.code-tight}
+```python
+from pathlib import Path
+
+@step
+def join(self, inputs):
+    self.results = {
+        x.model_name: x.metrics for x in inputs
+    }
+    self.best_model = max(
+        self.results,
+        key=lambda n: self.results[n]["accuracy"],
+    )
+    self.merge_artifacts(
+        inputs, exclude=["model_name", "metrics"]
+    )
+    self.next(self.finalize)
+
+@step
+def finalize(self):
+    if not Path("ready.txt").exists():
+        raise RuntimeError("Create ready.txt and resume")
+    self.report = {
+        "best_model": self.best_model,
+        "results": self.results,
+    }
+    self.next(self.end)
+```
+:::
+
+```bash
+python model_selection.py run     # finalize падает
+touch ready.txt
+python model_selection.py resume  # ветки переиспользуются
+```
+:::
+::::
+
+::: {.notes}
+Полный код ModelSelectionFlow лежит в metaflow/seminar.md (приложение A). Сценарий: start загружает breast cancer, делит train/test, запускает model_logreg и model_rf; join собирает results, выбирает лучшую модель по accuracy и переносит однозначные артефакты; finalize без ready.txt бросает RuntimeError; после создания ready.txt resume переиспользует start и обе ветки, выполняя только finalize и end. Доступ к результату: Flow("ModelSelectionFlow").latest_successful_run.data.best_model и Step(...).task.data.metrics.
+:::
+
+## Надёжность и чекпоинты {#reliability}
+
+- `@retry` – повторы шага при временных сбоях
+- `@catch(var="failed")` – поймать ошибку и продолжить flow
+- `@timeout(seconds=...)` – ограничить время шага
+- `@exit_hook` – функция при успехе или ошибке всего flow
+- `@checkpoint` – необязательные чекпоинты внутри долгого шага (пакет `metaflow-checkpoint`)
+
+```bash
+pip install metaflow-checkpoint
+```
+
+```python
+from metaflow import current, checkpoint
+
+@checkpoint
+@retry
+@step
+def train(self):
+    ...
+    current.checkpoint.save()
+```
+
+::: {.takeaway}
+`@checkpoint` – отдельный механизм для состояния внутри шага: дополняет артефакты между шагами, интегрируется с PyTorch, XGBoost и другими фреймворками
+:::
+
+::: {.notes}
+retry полезен при платформенных сбоях, catch перехватывает ошибку и позволяет продолжить, timeout защищает от зависших шагов. @checkpoint – расширение metaflow-checkpoint – сохраняет progress внутри долгого обучения, чекпоинты привязаны к task и работают в foreach и между запусками. Это не то же самое, что сохранение артефактов после успешного шага: resume не требует @checkpoint.
+:::
+
+## Масштабирование и production {#scaling}
+
+:::: {.columns}
+::: {.column width="56%"}
+![Local development → Scale to clouds → Operate in production](assets/12-workflow.png){.figure-small}
+:::
+
+::: {.column width="44%"}
+- **Локально:** `run`, `resume`, `spin`, Client API – ноутбук без инфраструктуры
+- **В облаке:** `run --with kubernetes`, `@resources` – вертикально, `foreach` – горизонтально, `@parallel` – кластеры, spot-инстансы
+- **В production:** оркестратор (Argo Workflows, Step Functions, Airflow), CI/CD, `@project`, `@trigger`
+:::
+::::
+
+::: {.takeaway}
+Один и тот же flow: локально для разработки, в облаке для масштаба, в production-оркестраторе для регулярных запусков; локальному демо ничего из этого не нужно
+:::
+
+::: {.notes}
+На схеме – путь одного flow: локальная разработка без инфраструктуры, масштабирование в облаке вертикально через @resources, горизонтально через foreach и распределённо через @parallel, затем эксплуатация в production через оркестратор (Argo Workflows, AWS Step Functions, Airflow), CI/CD, @project и @trigger. Для семинарского сценария всё это необязательно: демо локальное, на CPU и маленьком датасете.
+:::
+
+## Инфраструктура через декораторы {#toolkit}
+
+:::: {.columns}
+::: {.column width="58%"}
+![Код с декораторами](assets/13-toolkit.png){.figure-small}
+:::
+
+::: {.column width="42%"}
+- `@conda_base(libraries=...)`, `@pypi` – зависимости и окружение
+- `@schedule(daily=True)` – расписание запусков
+- `@kubernetes(memory=...)` – память и ресурсы шага в облаке
+- `self.x` – артефакт; `@card` – визуализация шага и запуска
+- данные и секреты: `metaflow.S3`, `@secrets`
+:::
+::::
+
+::: {.takeaway}
+Декораторы описывают требования к среде выполнения декларативно; локальный `python flow.py run` не требует ни одного из них
+:::
+
+::: {.notes}
+На слайде – один flow с декораторами, стрелки показывают, какой слой стека Metaflow закрывает: @conda_base и @pypi – modeling и зависимости, @schedule – orchestration, self.x – versioning и data, @kubernetes – compute. Для слоя Data также используются metaflow.S3 и @secrets; локальное демо обходится обычным @step без инфраструктурных декораторов.
+:::
+
+## Выводы и рекомендации {#conclusions}
+
+:::: {.columns}
+::: {.column width="44%"}
+### Вывод
+
+Metaflow ценен не набором абстрактных слоёв, а тем, что снимает инфраструктурную работу с data scientist. В кейсе Netflix до него основное время уходило на кластеры, оркестрацию и перенос ноутбуков в production; после – шаги, артефакты и запуски версионируются автоматически, а один и тот же Python-код идёт от ноутбука до production. На практике это даёт воспроизводимый аудит экспериментов, быстрый разбор упавших production run локально и возможность одному ML-инженеру запускать несколько версий модели параллельно без DevOps.
+
+::: {.takeaway}
+Главное:
+
+- **Шаг** – точка сохранения артефактов;
+- **Артефакты** – версионируемое состояние;
+- **`resume`** – продолжение flow с упавшего шага.
+:::
+:::
+
+::: {.column width="56%"}
+### Рекомендации
+
+- **Делите flow по артефактам:** шаг – самостоятельный этап с явными входами и выходами; но не дробите до одной строки – сохранение состояния стоит времени.
+- **В артефактах храните ссылки:** большие датасеты и модели – в S3 или файловом хранилище, в `self.*` – путь (так делают в реальных проектах на GitHub).
+- **Делайте шаги идемпотентными:** `resume` перезапускает упавший шаг целиком; письма, платежи и внешние записи защищайте отдельно.
+- **Параметры и конфиги – вне кода:** `Parameter` для входа конкретного run, `Config` для настроек и декораторов; при `resume` они фиксируются.
+- **Перебор – через `foreach` + `join`:** гиперпараметры и модели ветками, конфликты артефактов – явно через `merge_artifacts`.
+- **Итерации – `spin`, сбои – `resume`:** `spin` гоняет один шаг на реальных артефактах, `resume --origin-run-id` разбирает упавший production run локально.
+:::
+::::
+
+::: {.notes}
+Вывод опирается на практику: в докладе Netflix на YOW! 2022 описан путь data scientist, которая до Metaflow месяцами занималась инфраструктурой; в статье Яндекс Практикума Metaflow назван способом снизить стоимость хаоса на этапе разработки; в GitHub-проектах you-dont-need-a-bigger-boat и recs-at-resonable-scale один ML-инженер запускает несколько моделей в параллель через Metaflow и декораторы, а тяжёлые данные хранит в S3, передавая пути в self.*. Рекомендации – обобщение этих практик и документации: шаги идемпотентны, артефакты небольшие, параметры и конфиги зафиксированы, перебор через foreach, отладка через spin/resume.
+:::
+
+## Ограничения и источники {#limitations}
+
+:::: {.columns}
+::: {.column width="56%"}
+### Ограничения
+
+- **Не платформа инференса:** Metaflow не разворачивает сервисы, не маршрутизирует трафик и не мониторит модели – это остаётся другим инструментам.
+- **Resume не отменяет побочные эффекты:** упавший шаг перезапускается целиком; письма, платежи и записи во внешние системы нужно делать идемпотентными.
+- **Локальный режим – одна машина:** ветки и `foreach` используют ядра CPU; на Windows нужен WSL2 или Linux.
+- **Облако требует настройки:** AWS Batch, Kubernetes, Argo и хранилище метаданных и артефактов настраиваются отдельно; AWS поддерживается из коробки, остальные облака и кластеры – через интеграции.
+- **Зависимости – главный источник трения:** `@conda`/`@pypi` закрывают Python-пакеты, но системные библиотеки требуют своего Docker-образа; в GitHub-issue встречаются сбои code package и запросы на единый способ задания образа.
+- **UI, spin и чекпоинты – с оговорками:** встроенного GUI нет (есть отдельный `metaflow-ui`, карточки и `card server`); `spin` по умолчанию не пишет метаданные и не работает удалённо; `@checkpoint` – отдельный пакет.
+:::
+
+::: {.column width="44%"}
+### Источники
+
+::: {.source-list}
+- [docs.metaflow.org](https://docs.metaflow.org/) – What is Metaflow, Creating Flows, Client API, Debugging/Resume, Authoring Flows, Configuring Flows, Production
+- [Netflix/metaflow на GitHub](https://github.com/Netflix/metaflow) – код и issues
+- [Julie Amundson, YOW! 2022](https://www.youtube.com/watch?v=3p4QMfXp8TU) – как Metaflow появился в Netflix
+- [Savin Goyal, SciPy 2022](https://www.youtube.com/watch?v=KGpg8jwAda4) – зачем Metaflow data scientist
+- [Яндекс Практикум](https://habr.com/ru/companies/yandex_praktikum/articles/1054782/) – workflow-фреймворки и границы Metaflow
+- [Wunder Fund / Netflix](https://habr.com/ru/companies/wunderfund/articles/985544/) – spin и интерактивная разработка
+- [RUVDS](https://habr.com/ru/companies/ruvds/articles/482462/) и [VK](https://habr.com/ru/companies/vk/articles/666604/) – введение и сценарии
+- [zerocoder](https://ya.zerocoder.ru/programmirovanie/metaflow/) – resume и побочные эффекты
+- [you-dont-need-a-bigger-boat](https://github.com/jacopotagliabue/you-dont-need-a-bigger-boat), [recs-at-resonable-scale](https://github.com/jacopotagliabue/recs-at-resonable-scale), [full-stack-ML-metaflow-tutorial](https://github.com/outerbounds/full-stack-ML-metaflow-tutorial) – реальные пайплайны
+- [Темы семинаров курса](https://enginiring-practices-ml-4e22ab.gitlab.io/1.intro/4.%20seminar_topics.html) – тема 3.3
+:::
+:::
+::::
+
+::: {.notes}
+Ограничения собраны из документации и практики: Яндекс Практикум прямо указывает, что Metaflow не платформа управления инференсом; zerocoder предупреждает, что resume не гарантирует безопасный повтор внешних действий; документация требует WSL2 на Windows; облачные бэкенды и хранилище настраиваются отдельно; GitHub issues Netflix/metaflow показывают трение с зависимостями и code package (например, #108 про corrupt package tarball и #489 про единый способ задания container image); UI вынесен в отдельный проект metaflow-ui; spin по умолчанию не пишет метаданные и не работает удалённо; @checkpoint поставляется пакетом metaflow-checkpoint. Ссылки на исследования – на слайде.
+:::
+
+## Остались вопросы? {#questions .qa-slide}
+
+::: {.qa-links}
+[Примеры реальных пайплайнов на GitHub](https://github.com/jacopotagliabue/you-dont-need-a-bigger-boat)
+:::
+
+::: {.notes}
+Спасибо за внимание. Если вопрос про конкретный flow, можно разобрать граф шагов, артефакты, ветвления, resume и spin на примере. Ссылка на публичный пайплайн на Metaflow – на слайде.
+:::

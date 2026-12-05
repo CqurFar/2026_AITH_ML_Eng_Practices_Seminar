@@ -1,0 +1,582 @@
+---
+title: "METAFLOW. АРТЕФАКТЫ И ВОЗОБНОВЛЕНИЕ ЗАПУСКА."
+---
+
+![Metaflow](assets/01-title.png)
+
+## Введение
+
+Прежде всего, когда речь идёт о создании большого продакшен-решения, от компании требуются большие и серьёзные вложения: собственная платформенная команда, развитая инфраструктура и налаженные внутренние процессы. По сути, внутри компании появляется ещё один продукт – только для внутренних пользователей.
+
+Большинству компаний такой путь не нужен и не окупится. Поэтому на практике они часто выбирают более лёгкие подходы, один из них – workflow-фреймворки для продолжительного цикла моделей.
+
+## Фреймворк
+
+`Metaflow` – фреймворк для упрощения разработки, развёртывания и эксплуатации проектов Data Science и Machine Learning. Первоначально он разрабатывался внутри Netflix. В 2019 году компания открыла проект как open source. Причиной появления стала проблема перехода от исследовательского ML-кода к полноценным работающим системам.
+
+В процессе разработки ML-проектов дата-сайентисты обычно работают с `Jupyter`, Python-скриптами и различными библиотеками. Такой подход хорошо подходит для исследования данных, экспериментов и быстрого создания прототипов, но начинает создавать проблемы по мере усложнения проекта. Основная задача `Metaflow` – предоставить единый механизм для организации полного рабочего процесса:
+
+- от получения и обработки данных
+- до обучения модели, оценки качества, сохранения результатов и запуска процесса в production
+
+`Metaflow` даёт разработчикам следующие преимущества:
+
+1. Минимизирует затраты времени на решение вспомогательных задач, позволяя быстро проходить по шагам итеративного процесса разработки и добираться до релизных версий продуктов.
+2. Позволяет надёжно и с минимальными накладными расходами эксплуатировать системы, выведенные в продакшн.
+
+Представим группу специалистов, работающих над рекомендательной системой онлайн-кинотеатра. Дата-сайентист обучает модель в ноутбуке и получает хорошие результаты. Через несколько недель коллегам уже сложно понять, какая версия данных использовалась, какие гиперпараметры были выбраны и какой код привёл к этим результатам. На ранних этапах это воспринимается как неудобство, но по мере роста команды превращается в системную инженерную проблему.
+
+![Prototype → Scaling → Production](assets/02-lifecycle.png)
+
+Проект проходит три стадии:
+
+1. **Prototyping** – разработка и тестирование workflow локально, без развёртывания инфраструктуры.
+2. **Scaling** – масштабирование вычислений и данных, проверка поведения системы в условиях, приближенных к production.
+3. **Production** – высокодоступные производственные запуски, не требующие постоянного внимания человека.
+
+## Возможности и сценарии работы
+
+`Metaflow` даёт единый API для всей инфраструктуры, а также набор инструментов, необходимых для ведения проектов в области анализа данных от прототипа до деплоя.
+
+Возможности `Metaflow`:
+
+1. **Моделирование** – можно использовать любые Python-библиотеки, они надёжно доступны во всех средах.
+2. **Развёртывание** – поддержка высокодоступных рабочих процессов производственного уровня.
+3. **Версионирование** – автоматическое отслеживание всех flow, экспериментов и артефактов.
+4. **Оркестрация** – упрощение создания рабочих процессов и их тестирования.
+5. **Вычисления** – использование облачной инфраструктуры, вычислительных кластеров и Kubernetes для масштабируемости.
+6. **Данные** – помимо управления потоком данных внутри рабочего процесса, шаблоны доступа к данным из хранилищ и data lake.
+
+![Шесть слоёв единого API Metaflow](assets/03-capabilities.png)
+
+Сценарии:
+
+1. **Коллаборация** – один дата-сайентист хочет помочь другому в поиске источника ошибки. Через Client API и карточки можно получить доступ к коду, параметрам, артефактам и метаданным запуска, в котором возникла ошибка.
+2. **Продолжение выполнения остановленных задач** – задача остановилась с ошибкой или была остановлена намеренно. Ошибку исправили. Нужно перезапустить задачу так, чтобы успешные шаги не выполнялись заново, а работа продолжилась с шага, в котором произошёл сбой.
+3. **Гибридное выполнение задач** – один шаг выполняется локально (например, загрузка данных из локального файла), а другой, требующий больших вычислительных ресурсов (например, обучение модели), – в облаке.
+4. **Исследование метаданных после выполнения задачи** – несколько дата-сайентистов подбирают гиперпараметры одной модели. После выполнения запусков нужно проанализировать метрики и выбрать набор гиперпараметров, который показал себя наилучшим образом.
+5. **Использование нескольких версий пакетов** – в проекте нужны разные версии библиотек: например, при препроцессинге одна версия, а при моделировании другая.
+
+![Ценность для data scientist и потребность в инфраструктуре](assets/04-priorities.png)
+
+## Workflow подход и графы
+
+Чтобы понять концепцию `Metaflow`, необходимо разобраться в двух понятиях: Workflow и Directed Graph.
+
+**Workflow** – организованная последовательность операций, которые необходимо выполнить для достижения определённого результата. Каждая операция может зависеть от результатов предыдущих. Например, типичный ML-workflow:
+
+1. получение данных
+2. их анализ и исследование
+3. предобработка данных, отбор и инжиниринг фичей
+4. разделение на выборки train/validation/test (или фолды для кросс-валидации)
+5. обучение модели
+6. оценка качества
+7. сохранение модели
+
+**Directed Graph** (ориентированный граф) – структура, состоящая из узлов/вершин (отдельных операций) и рёбер, которые показывают направление перехода и зависимость между операциями. Граф позволяет представить сложный вычислительный процесс не просто как линейный список операций, а как структуру зависимостей.
+
+При таком подходе описываются не только сами вычисления, но и зависимости между ними. Например, обучение модели невозможно начать до подготовки данных, а обучение логистической регрессии и случайного леса можно выполнять независимо друг от друга.
+
+**DAG** (ориентированный ациклический граф) – отличается тем, что не содержит направленных циклов, то есть невозможно пройти по направлению рёбер и вернуться в исходную вершину. Вычисления организованы так, что зависимости не образуют бесконечных циклов.
+
+DAG удобен для оркестрации: он задаёт порядок выполнения операций. Если две вершины не зависят друг от друга, их можно выполнять параллельно. Графы `Metaflow` являются ориентированными и ациклическими. Фреймворк также поддерживает дополнительные конструкции – условные переходы и рекурсивные шаги – в актуальных версиях.
+
+## Workflow подход в Metaflow
+
+Workflow в `Metaflow` – граф шагов (`steps`), где каждый шаг представляет собой изолированный фрагмент Python-кода с явными входами и выходами. Разработчик описывает полный процесс обработки данных, обучения и оценки модели как единую последовательность связанных этапов.
+
+Чтобы обеспечить воспроизводимость, отслеживаемость и возможность вернуться к любому эксперименту спустя месяцы или даже годы, фреймворк формирует вокруг вычислений собственную объектную модель.
+
+1. **Flow** – основной рабочий процесс, представляющий собой граф вычислительных операций. Описывает, какие задачи необходимо выполнить, в каком порядке и как передаются данные между ними. Определяется через класс, который наследуется от `FlowSpec`. Пример:
+
+   ```python
+   class LinearFlow(FlowSpec):
+       ...
+   ```
+
+2. **FlowSpec** – базовый класс, от которого наследуются пользовательские workflow. Он служит основой для определения логики всего вычислительного процесса:
+   - определение шагов через декоратор `@step`
+   - определение переходов между шагами через `self.next()`
+   - передача и сохранение данных через `self`
+   - описание параметров запуска
+   - организация ветвлений и параллельных вычислений
+
+   Пример:
+
+   ```python
+   from metaflow import FlowSpec, step
+   ```
+
+3. **Step** – отдельный этап вычислительного процесса. Минимальная единица выполнения, которая обновляет состояние системы после завершения.
+   - обозначается декоратором `@step`
+   - состояние версионируется и хранится постоянно
+
+   Пример:
+
+   ```python
+   @step
+   def start(self):
+       self.x = 1
+       self.next(self.end)
+   ```
+
+**Artifact** – любой атрибут `self.x`, созданный в шаге. После успешного завершения task `Metaflow` сохраняет такие атрибуты, поэтому они доступны в следующих шагах и их можно извлечь после запуска. Если следующий шаг завершится ошибкой, предыдущий успешно выполненный шаг не потребуется запускать заново. Поэтому шаги рекомендуется делать достаточно самостоятельными и логически завершёнными, но не слишком маленькими – сохранение состояния также создаёт вычислительные и инфраструктурные накладные расходы.
+
+4. **Run** – конкретный запуск определённого Flow. Если трижды выполнить один и тот же workflow, появятся три отдельных запуска. Каждый запуск имеет собственный идентификатор (`Run ID`), параметры выполнения, состояние и результаты.
+
+   Пример: `python linear.py run` создаёт новый Run с новым `Run ID`; `python linear.py resume` тоже создаёт новый Run (команда `resume` подробно описана в разделе «Сбой, resume и spin»).
+
+5. **Task** – конкретный экземпляр выполнения отдельного шага, то есть фактическое выполнение операции во время Run. Например, если шаг обучения модели выполняется для пяти различных наборов гиперпараметров через `foreach`, `Metaflow` создаст несколько отдельных Task, соответствующих одному логическому Step. Один Step может порождать множество Task.
+
+   Пример: `Step("LinearFlow/2/start").task.data.x` обращается к задаче шага `start`; полный путь объекта – `Flow/run/step/task`. Несколько Task у одного Step появляются, например, в `foreach` (см. вкладку Foreach ниже).
+
+Минимальный линейный flow:
+
+```python
+from metaflow import FlowSpec, step
+
+class LinearFlow(FlowSpec):
+    @step
+    def start(self):
+        self.message = "hello"
+        self.next(self.a)
+
+    @step
+    def a(self):
+        self.next(self.end)
+
+    @step
+    def end(self):
+        print(self.message)
+
+if __name__ == "__main__":
+    LinearFlow()
+```
+
+Запуск и просмотр графа:
+
+```bash
+python linear.py run
+python linear.py show
+```
+
+![Линейный граф start → a → end](assets/05-linear-flow.png)
+
+На схемах `a` и `b` – условные имена шагов; в реальном коде имена задаёт разработчик.
+
+### Ветвление и join
+
+Статическое ветвление запускает несколько шагов параллельно:
+
+```python
+@step
+def start(self):
+    self.next(self.model_logreg, self.model_rf)
+
+@step
+def model_logreg(self):
+    ...
+    self.next(self.join)
+
+@step
+def model_rf(self):
+    ...
+    self.next(self.join)
+
+@step
+def join(self, inputs):
+    self.results = {inp.model_name: inp.metrics for inp in inputs}
+    self.merge_artifacts(inputs, exclude=["model_name", "metrics"])
+    self.next(self.end)
+```
+
+- каждая ветка должна сходиться в join; join-шаг получает дополнительный аргумент `inputs`
+- результаты веток доступны по именам шагов: `inputs.model_logreg.metrics`
+- одинаковые имена артефактов с разными значениями создают неоднозначность; `merge_artifacts(inputs, exclude=..., include=...)` переносит однозначные артефакты и позволяет явно разрешить конфликты
+
+![Ветвление start → a / b → join → end](assets/06-branch.png)
+
+Три альтернативных способа ветвления (переключаются вкладками):
+
+::: {.panel-tabset}
+#### Foreach
+
+**Foreach** создаёт параллельные копии шага по элементам списка-артефакта:
+
+```python
+@step
+def start(self):
+    self.titles = ["Stranger Things", "House of Cards", "Narcos"]
+    self.next(self.process, foreach="titles")
+
+@step
+def process(self):
+    self.title = f"{self.input} processed"
+    self.next(self.join)
+```
+
+- `foreach="items"` указывает имя списка-артефакта
+- для каждого элемента создаётся отдельный Task шага `process`
+- текущий элемент доступен как `self.input`
+- после цикла обязателен join
+
+```python
+@step
+def join(self, inputs):
+    self.titles = [inp.title for inp in inputs]
+    self.next(self.end)
+```
+
+![Foreach: start → a → join](assets/07-foreach.png)
+
+#### Conditionals (2.18+)
+
+**Conditionals** выбирают ровно одну ветку по значению артефакта:
+
+```python
+@step
+def start(self):
+    self.choice = "head"
+    self.next({"head": self.head, "tails": self.tails}, condition="choice")
+```
+
+- ключи словаря – возможные значения артефакта, значения – шаги-кандидаты
+- выполняется только одна ветка, поэтому join не нужен
+
+![Conditional branching](assets/08-conditionals.png)
+
+#### Recursion (2.18+)
+
+**Recursion** – частный случай условного самоперехода: один шаг повторяет сам себя по условию. Между разными шагами произвольные циклы запрещены, поэтому граф остаётся ациклическим:
+
+```python
+@step
+def loop(self):
+    self.x = getattr(self, "x", 0) + 1
+    self.again = self.x < 5
+    self.next({True: self.loop, False: self.end}, condition="again")
+```
+
+![Recursion](assets/09-recursion.png)
+:::
+
+## Инкременты работы
+
+**Artifact** – сохранённый результат выполнения шага, который может использоваться последующими шагами и извлекаться после завершения workflow. В обычном Python-коде переменная существует в рамках определённой области видимости и времени жизни процесса. В `Metaflow` результаты автоматически сохраняются между шагами:
+
+- на этапе `start` создаётся артефакт `data`
+- `Metaflow` сохраняет его после завершения шага
+- на этапе `process` артефакт становится доступен
+- создаётся новый артефакт `result`
+- на этапе `end` доступны оба ранее созданных артефакта
+
+![Области видимости: Flow – Configs, Run – Parameters, Step – Artifacts](assets/10-artifacts-scopes.png)
+
+**Parameter** – задаётся перед запуском Flow и позволяет изменять поведение workflow без непосредственного редактирования кода. Например, можно обучать модель на разных датасетах или задавать различные значения гиперпараметров. Один и тот же workflow можно запускать с различными параметрами, не изменяя исходный код:
+
+```python
+from metaflow import FlowSpec, Parameter, step
+
+class TrainFlow(FlowSpec):
+    alpha = Parameter("alpha", help="Learning rate", default=0.01, type=float)
+    folds = Parameter("folds", default=3, type=int)
+
+    @step
+    def start(self):
+        print(self.alpha, self.folds)
+        self.next(self.end)
+
+    @step
+    def end(self):
+        pass
+```
+
+```bash
+python train_flow.py run --alpha 0.05 --folds 5
+python train_flow.py run --help
+```
+
+**Config** – конфиг workflow до начала его выполнения. В отличие от Parameter, который предназначен для передачи значений конкретному запуску, Config позволяет управлять конфигурацией самого процесса, в том числе настройками декораторов и production-развёртывания. Появился в Metaflow 2.13+:
+
+```python
+from metaflow import FlowSpec, Config, step, timeout
+
+class TimeoutConfigFlow(FlowSpec):
+    config = Config("config", default="myconfig.json")
+
+    @timeout(seconds=config.timeout)
+    @step
+    def start(self):
+        print("timeout:", self.config.timeout)
+        self.next(self.end)
+
+    @step
+    def end(self):
+        pass
+```
+
+```bash
+python timeout_config.py --config config myconfig2.json run
+python timeout_config.py --config-value config '{"timeout": 10}' run
+```
+
+Через `Config` можно задать разные вычислительные требования для development и production: например, в декораторах `@resources` или `@kubernetes` подставлять значения из конфига с помощью `config_expr`. Сами декораторы описаны в разделе «Масштабирование и production».
+
+## Доступ к артефактам завершённого запуска
+
+Client API используется для инспекции результатов прошлых запусков из Python-кода и ноутбуков. Иерархия объектов: `Metaflow → Flow → Run → Step → Task → DataArtifact`.
+
+![Иерархия объектов Client API](assets/11-client-api-hierarchy.png)
+
+```python
+from metaflow import Flow, Step, Run
+
+flow = Flow("LinearFlow")
+run = flow.latest_successful_run
+
+print(run.data.message)
+print(Step(f"{run.pathspec}/start").task.data.message)
+print(Run("LinearFlow/2")["end"].task.data.message)
+```
+
+- `Flow("Name")` – flow по имени; `Flow.latest_run` – последний запуск, `latest_successful_run` – последний успешный
+- `Run("Name/2")` – конкретный запуск по pathspec
+- `Step("Name/2/join")` – шаг запуска; `Task` – фактическое выполнение шага
+- у `Task` доступны `data`, `artifacts`, `successful`, `exception`, `stdout`, `stderr`
+- у `Run` – `data`, `successful`, `finished`, `finished_at`, `code`
+
+CLI:
+
+```bash
+python linear.py show
+python linear.py card view start
+python linear.py card list
+python linear.py card server
+```
+
+`@card` добавляет к шагу визуальный отчёт. Default Card показывает параметры, артефакты и граф DAG. Карточки сохраняются и версионируются; локальный просмотр – `card server` на `localhost:8324`.
+
+![Пример Default Card: параметры, артефакты и DAG](assets/12-card-example.png)
+
+## Сбой, resume и spin
+
+Когда шаг завершается с ошибкой, flow останавливается, но артефакты успешных шагов уже сохранены. В логах виден идентификатор вида `run-id/step/task-id`.
+
+**resume** – команда, которая продолжает запуск с упавшего шага, переиспользуя результаты успешных шагов:
+
+```bash
+python flow.py resume
+python flow.py resume --origin-run-id 3
+python flow.py resume start
+```
+
+- по умолчанию возобновляется последний локальный run
+- `--origin-run-id` указывает конкретный запуск
+- `resume start` начинает с более раннего шага; если указать шаг после упавшего, выполнение всё равно начнётся с упавшего
+- создаётся новый run id
+- Parameters и Configs берутся из исходного run – менять их при `resume` нельзя
+
+![run – выполнить всё, resume – с упавшего шага, spin – один шаг](assets/13-run-resume-spin.png)
+
+**spin** (Metaflow 2.19+) – команда для быстрой проверки отдельного шага на входных артефактах последнего или прошлого запуска:
+
+```bash
+python flow.py spin model_logreg
+python flow.py spin model_logreg --persist
+python flow.py spin 32455/train/355
+```
+
+- по умолчанию `spin` не пишет метаданные и артефакты, его результаты не видны в UI и Client API
+- `--persist` сохраняет артефакты в локальный `.metaflow_spin`; доступ – через `inspect_spin(".")`
+- `--artifacts-module` позволяет подменить входные артефакты файлом с `ARTIFACTS = {...}`
+- `spin` не выполняет шаги удалённо и может работать нестабильно с conditionals
+- `spin` не заменяет `resume`: `resume` продолжает реальный упавший запуск, `spin` – локальный эксперимент с одним шагом
+
+Дополнительные декораторы для надёжности: `@retry` (повторы шага), `@catch` (перехват ошибки и продолжение), `@timeout` (ограничение времени выполнения).
+
+## Пример: две параллельные модели и resume
+
+Соберём flow, который сравнивает две модели, сохраняет метрики как артефакты, выбирает лучшую и восстанавливается после заранее подготовленного сбоя.
+
+![Граф демо: две параллельные ветки и сбой в finalize](assets/14-demo-flow.png)
+
+```python
+from pathlib import Path
+
+from metaflow import FlowSpec, step
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import train_test_split
+
+
+class ModelSelectionFlow(FlowSpec):
+    @step
+    def start(self):
+        data = load_breast_cancer(as_frame=True)
+        self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
+            data.data,
+            data.target,
+            test_size=0.25,
+            random_state=42,
+            stratify=data.target,
+        )
+        self.next(self.model_logreg, self.model_rf)
+
+    @step
+    def model_logreg(self):
+        model = LogisticRegression(max_iter=1000)
+        model.fit(self.X_train, self.y_train)
+        pred = model.predict(self.X_test)
+        self.model_name = "logreg"
+        self.metrics = {
+            "accuracy": accuracy_score(self.y_test, pred),
+            "f1": f1_score(self.y_test, pred),
+        }
+        self.next(self.join)
+
+    @step
+    def model_rf(self):
+        model = RandomForestClassifier(n_estimators=100, random_state=42)
+        model.fit(self.X_train, self.y_train)
+        pred = model.predict(self.X_test)
+        self.model_name = "random_forest"
+        self.metrics = {
+            "accuracy": accuracy_score(self.y_test, pred),
+            "f1": f1_score(self.y_test, pred),
+        }
+        self.next(self.join)
+
+    @step
+    def join(self, inputs):
+        self.results = {inp.model_name: inp.metrics for inp in inputs}
+        self.best_model = max(self.results, key=lambda name: self.results[name]["accuracy"])
+        self.merge_artifacts(inputs, exclude=["model_name", "metrics"])
+        self.next(self.finalize)
+
+    @step
+    def finalize(self):
+        if not Path("ready.txt").exists():
+            raise RuntimeError("Simulated failure: create ready.txt and resume")
+        self.report = {
+            "best_model": self.best_model,
+            "results": self.results,
+        }
+        self.next(self.end)
+
+    @step
+    def end(self):
+        print("Best model:", self.best_model)
+        print("Metrics:", self.results)
+
+
+if __name__ == "__main__":
+    ModelSelectionFlow()
+```
+
+Пошагово:
+
+1. `start` загружает датасет, делит данные на train/test и запускает две ветки.
+2. `model_logreg` и `model_rf` обучают свои модели, сохраняют `model_name` и `metrics` как артефакты.
+3. `join` собирает `results`, выбирает `best_model` по accuracy и разрешает конфликт артефактов через `merge_artifacts`.
+4. `finalize` проверяет наличие `ready.txt`: без файла шаг падает с ошибкой.
+5. После создания файла `resume` переиспользует успешные шаги, выполняет только `finalize` и `end`.
+
+Команды. В свежем проекте первый `run` получает `Run ID` 1 и падает на `finalize`; `resume` создаёт следующий, успешный run:
+
+```bash
+python model_selection.py show
+python model_selection.py run                       # run 1: finalize падает
+touch ready.txt
+python model_selection.py resume                    # создаёт успешный run 2
+python model_selection.py resume --origin-run-id 1  # то же, но явно от упавшего run 1
+```
+
+Доступ к результатам:
+
+```python
+from metaflow import Flow, Step
+run = Flow("ModelSelectionFlow").latest_successful_run
+print(run.data.best_model)
+print(run.data.results)
+print(Step(f"{run.pathspec}/model_logreg").task.data.metrics)
+```
+
+## Масштабирование и production
+
+Один и тот же flow можно использовать локально для разработки, в облаке для масштаба и в оркестраторе для регулярных production-запусков.
+
+![Local development → Scale to clouds → Operate in production](assets/15-workflow.png)
+
+### Вычисления.
+
+- локально flow работает как обычный Python; ветки и `foreach` используют несколько ядер CPU
+- `@resources` – запросить больше CPU, памяти или GPU; задача выполняется в облаке (AWS Batch или Kubernetes), как «компьютер побольше на время одного шага»
+- GPU и акселераторы – через `@kubernetes(gpu=...)` или `@batch(gpu=...)`
+- spot-инстансы – дешевле, с автоматическими повторами
+- `@parallel` – распределённые вычисления внутри одного шага на эфемерном кластере (например, обучение LLM на нескольких GPU)
+- `parallel_map` – распараллеливание обычной Python-функции по ядрам CPU
+- тысячи параллельных задач через `foreach`; управление – `--max-workers`, `--max-num-splits`
+
+### Зависимости.
+
+- `@pypi` – Python-пакеты для шага или flow
+- `@conda` – окружение Conda
+- `uv` – поддержка uv для зависимостей (Metaflow 2.15.8+)
+- локальные модули и пакеты автоматически включаются в code package; для системных зависимостей – кастомный Docker-образ
+- `python flow.py package list` показывает, что попадёт в code package
+
+### Надёжность и чекпоинты.
+
+- `@retry` – повторы шага; `@catch(var=...)` – перехват ошибки и продолжение; `@timeout` – ограничение времени; `@exit_hook` – функция при успехе или ошибке
+- `@checkpoint` (расширение `metaflow-checkpoint`) – периодические чекпоинты внутри долгого шага:
+
+```bash
+pip install metaflow-checkpoint
+```
+
+```python
+@checkpoint
+@retry
+@step
+def train(self):
+    ...
+    current.checkpoint.save()
+```
+
+  - `@checkpoint` интегрируется с PyTorch, XGBoost и другими фреймворками
+  - чекпоинты привязаны к задаче, работают в `foreach` и между запусками
+  - это продолжение идеи артефактов: состояние сохраняется не только между шагами, но и внутри шага
+
+### Production-оркестрация и события.
+
+- `@schedule` – запуск по расписанию
+- `@trigger` – запуск по событию
+- `@project` – несколько production-версий и A/B-тестирование
+- интеграции: Argo Workflows, AWS Step Functions, Apache Airflow, Kubeflow
+- деплой выполняется без изменения кода flow; конфиги фиксируются в момент деплоя
+- `resume --origin-run-id` позволяет разобрать упавший production run локально
+
+### Данные, секреты, ноутбуки и карточки.
+
+- `metaflow.S3` – быстрый доступ к данным в S3 с отслеживанием lineage
+- `@secrets` – секреты и доступы к внешним сервисам
+- теги (`tag`, user/system tags) и namespace – организация и фильтрация запусков
+- ноутбуки: `NBRunner(Flow).nbrun()`; `Runner` и `async_run` для программного запуска и стриминга логов
+- карточки: компоненты (Markdown, Table, Image, VegaChart), динамические обновляемые карточки, shareable HTML/PDF
+
+![Код с декораторами и шесть возможностей Metaflow](assets/16-toolkit.png)
+
+## Источники
+
+- [docs.metaflow.org](https://docs.metaflow.org/)
+- [What is Metaflow](https://docs.metaflow.org/introduction/what-is-metaflow)
+- [Creating Flows](https://docs.metaflow.org/metaflow/basics)
+- [Configuring Flows](https://docs.metaflow.org/metaflow/configuring-flows/introduction)
+- [Inspecting Flows and Results (Client API)](https://docs.metaflow.org/metaflow/client)
+- [Debugging Flows (`resume`)](https://docs.metaflow.org/metaflow/debugging)
+- [Authoring Flows Incrementally (`spin`)](https://docs.metaflow.org/metaflow/authoring-flows/introduction)
+- [Production Deployments](https://docs.metaflow.org/production/introduction)
+- [Темы семинаров курса](https://enginiring-practices-ml-4e22ab.gitlab.io/1.intro/4.%20seminar_topics.html)
+- [GitHub: Netflix/metaflow](https://github.com/Netflix/metaflow)
