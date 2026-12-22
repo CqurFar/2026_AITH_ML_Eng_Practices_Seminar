@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script src="presentation_files/libs/clipboard/clipboard.min.js"></script>
+<script src="presentation_files/libs/quarto-html/tabby.min.js"></script>
+<script src="presentation_files/libs/quarto-html/popper.min.js"></script>
+<script src="presentation_files/libs/quarto-html/tippy.umd.min.js"></script>
+<link href="presentation_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="presentation_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="presentation_files/libs/quarto-html/quarto-syntax-highlighting-1ade7394336d1331d49f32fb095297b4.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.10">
+
+  <title>Metaflow: артефакты и возобновление запуска</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="presentation_files/libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="presentation_files/libs/revealjs/dist/reveal.css">
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+      }
+    pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+    div.sourceCode
+      { color: #24292e;  }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span { color: #24292e; } /* Normal */
+    code span.al { color: #ff5555; font-weight: bold; } /* Alert */
+    code span.an { color: #6a737d; } /* Annotation */
+    code span.at { color: #d73a49; } /* Attribute */
+    code span.bn { color: #005cc5; } /* BaseN */
+    code span.bu { color: #d73a49; } /* BuiltIn */
+    code span.cf { color: #d73a49; } /* ControlFlow */
+    code span.ch { color: #032f62; } /* Char */
+    code span.cn { color: #005cc5; } /* Constant */
+    code span.co { color: #6a737d; } /* Comment */
+    code span.cv { color: #6a737d; } /* CommentVar */
+    code span.do { color: #6a737d; } /* Documentation */
+    code span.dt { color: #d73a49; } /* DataType */
+    code span.dv { color: #005cc5; } /* DecVal */
+    code span.er { color: #ff5555; text-decoration: underline; } /* Error */
+    code span.ex { color: #d73a49; font-weight: bold; } /* Extension */
+    code span.fl { color: #005cc5; } /* Float */
+    code span.fu { color: #6f42c1; } /* Function */
+    code span.im { color: #032f62; } /* Import */
+    code span.in { color: #6a737d; } /* Information */
+    code span.kw { color: #d73a49; } /* Keyword */
+    code span.op { color: #24292e; } /* Operator */
+    code span.ot { color: #6f42c1; } /* Other */
+    code span.pp { color: #d73a49; } /* Preprocessor */
+    code span.re { color: #6a737d; } /* RegionMarker */
+    code span.sc { color: #005cc5; } /* SpecialChar */
+    code span.ss { color: #032f62; } /* SpecialString */
+    code span.st { color: #032f62; } /* String */
+    code span.va { color: #e36209; } /* Variable */
+    code span.vs { color: #032f62; } /* VerbatimString */
+    code span.wa { color: #ff5555; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="presentation_files/libs/revealjs/dist/theme/quarto-dd6e2eef1c684a30ad18438dddbf45a3.css">
+  <link href="presentation_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="presentation_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="presentation_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="presentation_files/libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode {
+      margin: 0;
+      overflow: auto;
+    }
+    .reveal div.hanging-indent {
+      margin-left: 1em;
+      text-indent: -1em;
+    }
+    .reveal .slide:not(.center) {
+      height: 100%;
+    }
+    .reveal .slide.scrollable {
+      overflow-y: auto;
+    }
+    .reveal .footnotes {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .reveal .slide .absolute {
+      position: absolute;
+      display: block;
+    }
+    .reveal .footnotes ol {
+      counter-reset: ol;
+      list-style-type: none; 
+      margin-left: 0;
+    }
+    .reveal .footnotes ol li:before {
+      counter-increment: ol;
+      content: counter(ol) ". "; 
+    }
+    .reveal .footnotes ol li > p:first-child {
+      display: inline-block;
+    }
+    .reveal .slide ul,
+    .reveal .slide ol {
+      margin-bottom: 0.5em;
+    }
+    .reveal .slide ul li,
+    .reveal .slide ol li {
+      margin-top: 0.4em;
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide ul[role="tablist"] li {
+      margin-bottom: 0;
+    }
+    .reveal .slide ul li > *:first-child,
+    .reveal .slide ol li > *:first-child {
+      margin-block-start: 0;
+    }
+    .reveal .slide ul li > *:last-child,
+    .reveal .slide ol li > *:last-child {
+      margin-block-end: 0;
+    }
+    .reveal .slide .columns:nth-child(3) {
+      margin-block-start: 0.8em;
+    }
+    .reveal blockquote {
+      box-shadow: none;
+    }
+    .reveal .tippy-content>* {
+      margin-top: 0.2em;
+      margin-bottom: 0.7em;
+    }
+    .reveal .tippy-content>*:last-child {
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide > img.stretch.quarto-figure-center,
+    .reveal .slide > img.r-stretch.quarto-figure-center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-left,
+    .reveal .slide > img.r-stretch.quarto-figure-left  {
+      display: block;
+      margin-left: 0;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-right,
+    .reveal .slide > img.r-stretch.quarto-figure-right  {
+      display: block;
+      margin-left: auto;
+      margin-right: 0; 
+    }
+  </style>
+</head>
+<body class="quarto-light">
+  <div class="reveal">
+    <div class="slides">
+
+
+<section id="slide-title" class="slide level2 title-slide center">
+<h2>Metaflow: артефакты и возобновление запуска</h2>
+<div class="columns">
+<div class="column" style="width:57%;">
+<div class="title-kicker">
+<p>Metaflow · от ноутбука до продакшена</p>
+</div>
+<div class="title-lead">
+<p>Как описать ML-пайплайн как граф шагов, сохранять артефакты и продолжать запуск после сбоя</p>
+</div>
+<div class="tags">
+<p><span class="tag"><code>FlowSpec</code></span> <span class="tag"><code>@step</code></span> <span class="tag"><code>artifacts</code></span> <span class="tag"><code>resume</code></span> <span class="tag"><code>spin</code></span></p>
+</div>
+</div><div class="column" style="width:43%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/01-title.png" class="title-art"></p>
+<figcaption>Metaflow</figcaption>
+</figure>
+</div>
+</div></div>
+<aside class="notes">
+<p>Тема семинара 3.3: артефакты и возобновление запуска Metaflow. Демо не запускаем вживую: показываем граф, ключевые фрагменты кода и команды.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="history" class="slide level2">
+<h2>Как появился Metaflow</h2>
+<div class="columns">
+<div class="column" style="width:45%;">
+<p><strong>История:</strong> Metaflow создан в Netflix как внутренний инструмент для команд Data Science и ML. В 2019 году исходный код открыт под лицензией <strong>Apache 2.0</strong>. Сегодня его используют Netflix и сотни компаний – от классической статистики до deep learning.</p>
+<p><strong>Проблема:</strong> ноутбуки и скрипты хороши для исследования, но плохо переносятся в production: теряются версии данных, параметров и кода</p>
+<div class="takeaway">
+<p>Metaflow начинает с локального запуска без инфраструктуры и позволяет расти до production без переписывания логики</p>
+</div>
+</div><div class="column" style="width:55%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/02-lifecycle.png"></p>
+<figcaption>Prototype → Scaling → Production</figcaption>
+</figure>
+</div>
+<div class="figure-caption">
+<p>Один flow от ноутбука до продакшен-систем</p>
+</div>
+</div></div>
+<aside class="notes">
+<p>Metaflow создан в Netflix для повышения продуктивности data scientists и ML-инженеров. Исходный код открыт в 2019 году под Apache 2.0. Ключевая идея – local-first: прототип запускается на ноутбуке без инфраструктуры, а затем тот же flow можно масштабировать и выводить в production.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="capabilities" class="slide level2">
+<h2>Что даёт Metaflow: единый API</h2>
+<div class="columns">
+<div class="column" style="width:52%;">
+<ul>
+<li><strong>Modeling</strong> – любые Python-библиотеки доступны во всех средах</li>
+<li><strong>Deployment</strong> – production-оркестрация и развёртывание</li>
+<li><strong>Versioning</strong> – автоматический учёт flow, запусков и артефактов</li>
+<li><strong>Orchestration</strong> – описание графа шагов (workflow) и локальная проверка</li>
+<li><strong>Compute</strong> – использование вашего облачного аккаунта, вычислительных кластеров и Kubernetes</li>
+<li><strong>Data</strong> – передача данных между шагами, доступ к хранилищам и data lake</li>
+</ul>
+<div class="takeaway">
+<p>Metaflow не заменяет инструменты моделирования, а объединяет код, данные, вычисления и инфраструктуру в одном Python API</p>
+</div>
+</div><div class="column" style="width:48%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/03-capabilities.png"></p>
+<figcaption>Шесть слоёв единого API Metaflow</figcaption>
+</figure>
+</div>
+</div></div>
+<aside class="notes">
+<p>По официальной документации Metaflow даёт единый API для всего стека инфраструктуры, который нужен data science и ML-проектам: modeling, deployment, versioning, orchestration, compute и data.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="scenarios" class="slide level2">
+<h2>Фокус и сценарии использования</h2>
+<div class="columns">
+<div class="column" style="width:42%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/04-priorities.png" class="figure-small"></p>
+<figcaption>Ценность для DS и инфраструктурная сложность</figcaption>
+</figure>
+</div>
+</div><div class="column" style="width:58%;">
+<div class="scenario-list">
+<ul>
+<li><strong>Коллаборация</strong> – разобрать чужой сбой по Run, Step и артефактам через Client API (доступ к прошлым запускам из Python)</li>
+<li><strong>Продолжение после сбоя</strong> – <code>resume</code> переиспользует успешные шаги</li>
+<li><strong>Гибридный запуск</strong> – часть шагов локально, часть в облаке через <code>@kubernetes</code> / <code>@batch</code></li>
+<li><strong>Анализ экспериментов</strong> – сравнить запуски и метрики через Client API и карточки</li>
+<li><strong>Разные версии зависимостей</strong> – <code>@conda_base</code>, <code>@pypi</code> или отдельные образы</li>
+</ul>
+</div>
+</div></div>
+<div class="takeaway">
+<p>Сценарии держатся на трёх механизмах:</p>
+<ul>
+<li>успешный шаг сохраняет артефакты <code>self.*</code>;</li>
+<li><code>resume</code> переиспользует успешные шаги;</li>
+<li>декораторы описывают ресурсы и окружение без правки логики.</li>
+</ul>
+</div>
+<aside class="notes">
+<p>Дата-сайентист больше всего ценит моделирование и развёртывание, а инфраструктурная сложность растёт к data и compute. Metaflow скрывает эту сложность за Python API и декораторами. Пять сценариев из исходного текста – это не отдельные продукты, а следствия одной модели выполнения.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="flow" class="slide level2">
+<h2>Граф и базовый Flow</h2>
+<div class="columns">
+<div class="column" style="width:46%;">
+<p><strong>Термины графа:</strong></p>
+<ul>
+<li><strong>Workflow</strong> – последовательность операций</li>
+<li><strong>Directed Graph</strong> – вершины-операции и рёбра-зависимости</li>
+<li><strong>DAG</strong> – ориентированный граф без циклов: по рёбрам нельзя вернуться в исходную вершину</li>
+</ul>
+<p>Сущности вложены друг в друга: <code>Flow → Run → Step → Task</code>.</p>
+<ul>
+<li><strong>FlowSpec</strong> – базовый класс; flow описывается его наследником</li>
+<li><strong>Step</strong> – метод с <code>@step</code>, точка сохранения артефактов; в flow обязательны <code>start</code> и <code>end</code></li>
+<li><strong>Run</strong> – конкретный запуск flow; <strong>Task</strong> – выполнение step в run</li>
+<li><strong>Переходы</strong> – <code>self.next(...)</code></li>
+<li><strong>Артефакты</strong> – <code>self.x = ...</code></li>
+</ul>
+</div><div class="column" style="width:54%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/05-linear-flow.png" class="figure-small"></p>
+<figcaption>Линейный граф start → a → end</figcaption>
+</figure>
+</div>
+<div class="code-tight">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="" aria-label="1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, step</span>
+<span id="cb1-2"><a href="" aria-label="2"></a></span>
+<span id="cb1-3"><a href="" aria-label="3"></a><span class="kw">class</span> LinearFlow(FlowSpec):</span>
+<span id="cb1-4"><a href="" aria-label="4"></a>    <span class="at">@step</span></span>
+<span id="cb1-5"><a href="" aria-label="5"></a>    <span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb1-6"><a href="" aria-label="6"></a>        <span class="va">self</span>.message <span class="op">=</span> <span class="st">"hello"</span></span>
+<span id="cb1-7"><a href="" aria-label="7"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.a)</span>
+<span id="cb1-8"><a href="" aria-label="8"></a></span>
+<span id="cb1-9"><a href="" aria-label="9"></a>    <span class="at">@step</span></span>
+<span id="cb1-10"><a href="" aria-label="10"></a>    <span class="kw">def</span> a(<span class="va">self</span>):</span>
+<span id="cb1-11"><a href="" aria-label="11"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span>
+<span id="cb1-12"><a href="" aria-label="12"></a></span>
+<span id="cb1-13"><a href="" aria-label="13"></a>    <span class="at">@step</span></span>
+<span id="cb1-14"><a href="" aria-label="14"></a>    <span class="kw">def</span> end(<span class="va">self</span>):</span>
+<span id="cb1-15"><a href="" aria-label="15"></a>        <span class="bu">print</span>(<span class="va">self</span>.message)</span>
+<span id="cb1-16"><a href="" aria-label="16"></a></span>
+<span id="cb1-17"><a href="" aria-label="17"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb1-18"><a href="" aria-label="18"></a>    LinearFlow()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>python linear.py run</code> · <code>python linear.py show</code></p>
+</div></div>
+<aside class="notes">
+<p>Metaflow следует dataflow-парадигме: программа описывается как ориентированный граф операций. Flow – граф, step – вершина, self.next задаёт рёбра. В каждом flow обязательны start и end; выполнение начинается со start и считается успешным, когда завершился end. Любой self.*, созданный в step, становится артефактом.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="transitions" class="slide level2">
+<h2>Ветвление и join</h2>
+<div class="columns">
+<div class="column" style="width:51%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/06-branch.png" class="figure-small"></p>
+<figcaption>Ветвление start → a / b → join → end</figcaption>
+</figure>
+</div>
+<p><em>a и b на схеме – условные имена веток</em></p>
+<ul>
+<li><strong>branch/join:</strong> <code>self.next(self.model_logreg, self.model_rf)</code> → <code>join(self, inputs)</code></li>
+<li>ветки создают собственные артефакты <code>model_name</code> и <code>metrics</code></li>
+<li><strong>merge_artifacts(inputs, …)</strong> переносит однозначные артефакты; конфликтующие разрешаются явно</li>
+</ul>
+</div><div class="column" style="width:49%;">
+<div class="code-tight">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="" aria-label="1"></a><span class="at">@step</span></span>
+<span id="cb2-2"><a href="" aria-label="2"></a><span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb2-3"><a href="" aria-label="3"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.model_logreg, <span class="va">self</span>.model_rf)</span>
+<span id="cb2-4"><a href="" aria-label="4"></a></span>
+<span id="cb2-5"><a href="" aria-label="5"></a><span class="at">@step</span></span>
+<span id="cb2-6"><a href="" aria-label="6"></a><span class="kw">def</span> join(<span class="va">self</span>, inputs):</span>
+<span id="cb2-7"><a href="" aria-label="7"></a>    <span class="va">self</span>.results <span class="op">=</span> {</span>
+<span id="cb2-8"><a href="" aria-label="8"></a>        inp.model_name: inp.metrics <span class="cf">for</span> inp <span class="kw">in</span> inputs</span>
+<span id="cb2-9"><a href="" aria-label="9"></a>    }</span>
+<span id="cb2-10"><a href="" aria-label="10"></a>    <span class="va">self</span>.merge_artifacts(</span>
+<span id="cb2-11"><a href="" aria-label="11"></a>        inputs, exclude<span class="op">=</span>[<span class="st">"model_name"</span>, <span class="st">"metrics"</span>]</span>
+<span id="cb2-12"><a href="" aria-label="12"></a>    )</span>
+<span id="cb2-13"><a href="" aria-label="13"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.finalize)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="takeaway">
+<p>Ветки branch должны сходиться в join; flow остаётся DAG, а данные между ветками передаются явно</p>
+</div>
+</div></div>
+<aside class="notes">
+<p>В branch шаги a и b (условные имена; в коде – model_logreg и model_rf) выполняются независимо; join получает inputs и решает, как объединить артефакты. Одинаковые имена с разными значениями создают неоднозначность, поэтому в merge_artifacts нужно явно указать exclude или include.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="more-transitions" class="slide level2">
+<h2>Другие переходы: foreach, conditionals, recursion</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<p><strong>Foreach</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/14-foreach.png" class="figure-small"></p>
+<figcaption>Foreach: start → a → join</figcaption>
+</figure>
+</div>
+<p><code>self.next(self.process, foreach="items")</code> – копии шага по элементам списка-артефакта; текущий элемент – <code>self.input</code>; затем обязателен <code>join</code></p>
+</div><div class="column" style="width:45%;">
+<p><strong>Conditionals (2.18+)</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/15-conditionals.png" class="figure-small"></p>
+<figcaption>Conditional branching</figcaption>
+</figure>
+</div>
+<p><code>self.next({"head": self.head, "tails": self.tails}, condition="choice")</code> – выполняется ровно одна ветка по значению артефакта, <code>join</code> не нужен</p>
+</div></div>
+<p><strong>Recursion (2.18+)</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/16-recursion.png" class="figure-small"></p>
+<figcaption>Recursion</figcaption>
+</figure>
+</div>
+<p><code>self.next({True: self.loop, False: self.end}, condition="again")</code> – один шаг повторяет себя по условию; циклы между разными шагами запрещены</p>
+<aside class="notes">
+<p>Foreach – динамический параллелизм по элементам списка-артефакта, каждый элемент выполняется отдельным Task; после цикла обязателен join. Conditionals выбирают одну ветку по значению артефакта: ключи словаря – значения артефакта. Recursion – частный случай условного самоперехода одного шага; граф между разными шагами остаётся ациклическим.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="artifacts" class="slide level2">
+<h2>Артефакты, Parameters, Configs</h2>
+<div class="scope-figure">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/07-artifacts-scopes.png" class="figure-small"></p>
+<figcaption>Области видимости Configs / Parameters / Artifacts</figcaption>
+</figure>
+</div>
+</div>
+<div class="cards-3">
+<div class="card">
+<p><strong>Artifact</strong></p>
+<p><code>self.metrics = {"accuracy": 0.95}</code> – атрибут <code>self.*</code>; сохраняется после step, доступен дальше, в Client API и карточках</p>
+</div>
+<div class="card">
+<p><strong>Parameter</strong></p>
+<p><code>alpha = Parameter("alpha", default=0.01, type=float)</code> – атрибут класса flow, run-scoped, CLI <code>python flow.py run --alpha 0.2</code>, read-only</p>
+</div>
+<div class="card">
+<p><strong>Config</strong></p>
+<p><code>config = Config("config", default="config.json")</code> – flow/deployment-scoped (2.13+); декораторы через <code>config_expr</code>, например <code>@timeout(seconds=config.timeout)</code>; CLI <code>--config config config.json</code> до <code>run</code>, read-only</p>
+</div>
+</div>
+<div class="takeaway">
+<p>Все три сущности сохраняются в запуске и доступны как read-only:</p>
+<ul>
+<li><strong>Artifact</strong> – данные шага <code>self.*</code>; доступен следующим шагам и после запуска;</li>
+<li><strong>Parameter</strong> – вход конкретного запуска, задаётся в CLI;</li>
+<li><strong>Config</strong> – настройки flow и декораторов до запуска (2.13+).</li>
+</ul>
+<p>При <code>resume</code> Parameters и Configs не меняются.</p>
+</div>
+<aside class="notes">
+<p>Артефакты – это любые значения self.*, созданные в step. Parameters задаются перед запуском через CLI и типизируются по default или type. Configs появились в 2.13 и позволяют настраивать сам flow и декораторы до выполнения; конфиг читается раньше parameters и сохраняется в запуске. Все три конструкции доступны как read-only артефакты.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="client-api" class="slide level2">
+<h2>Доступ к артефактам: Client API и карточки</h2>
+<div class="columns">
+<div class="column" style="width:52%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/08-client-api-hierarchy.png" class="figure-small"></p>
+<figcaption>Иерархия объектов Client API</figcaption>
+</figure>
+</div>
+<div class="code-tight">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="" aria-label="1"></a><span class="im">from</span> metaflow <span class="im">import</span> Flow, Step</span>
+<span id="cb3-2"><a href="" aria-label="2"></a>run <span class="op">=</span> Flow(<span class="st">"LinearFlow"</span>).latest_successful_run</span>
+<span id="cb3-3"><a href="" aria-label="3"></a>step <span class="op">=</span> Step(<span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>pathspec<span class="sc">}</span><span class="ss">/a"</span>)</span>
+<span id="cb3-4"><a href="" aria-label="4"></a><span class="bu">print</span>(run.data.message, step.task.data.message)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ul>
+<li><code>latest_run</code> – последний запуск; <code>latest_successful_run</code> – последний успешный</li>
+<li>pathspec: <code>Flow/run/step/task</code>; граф flow: <code>python flow.py show</code></li>
+</ul>
+</div><div class="column" style="width:48%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/09-card-example.png" class="figure-small"></p>
+<figcaption>Пример Default Card</figcaption>
+</figure>
+</div>
+<ul>
+<li><code>@card</code> показывает параметры, артефакты и DAG</li>
+<li><code>python flow.py card view a</code></li>
+<li><code>python flow.py card server</code> → <code>localhost:8324</code></li>
+</ul>
+</div></div>
+<aside class="notes">
+<p>Client API используется в ноутбуках и скриптах для инспекции результатов прошлых запусков: Metaflow → Flow → Run → Step → Task → DataArtifact. Run.data – быстрый доступ к данным задачи шага end. По умолчанию Client API фильтрует объекты по текущему namespace. Default Card сохраняется и версионируется вместе с задачей; локальный viewer поднимается на localhost:8324. Пример использует LinearFlow со слайда про базовый flow.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="resume-spin" class="slide level2">
+<h2>Сбой, resume и spin</h2>
+<div class="columns">
+<div class="column" style="width:43%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/10-run-resume-spin.png" class="figure-small"></p>
+<figcaption>run / resume / spin</figcaption>
+</figure>
+</div>
+</div><div class="column" style="width:57%;">
+<h3 id="resume">resume</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="" aria-label="1"></a><span class="ex">python</span> flow.py resume</span>
+<span id="cb4-2"><a href="" aria-label="2"></a><span class="ex">python</span> flow.py resume <span class="at">--origin-run-id</span> 3</span>
+<span id="cb4-3"><a href="" aria-label="3"></a><span class="ex">python</span> flow.py resume start</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>успешные шаги переиспользуются, создаётся новый run id</li>
+<li>Parameters и Configs берутся из исходного run – менять их нельзя</li>
+</ul>
+<h3 id="spin-2.19">spin (2.19+)</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="" aria-label="1"></a><span class="ex">python</span> flow.py spin model_logreg <span class="at">--persist</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>один шаг на входных артефактах последнего или указанного run</li>
+<li>по умолчанию не пишет метаданные и артефакты, не работает удалённо</li>
+<li><code>--persist</code> сохраняет в <code>.metaflow_spin</code>; <code>--artifacts-module</code> – файл с <code>ARTIFACTS</code>; не замена <code>resume</code></li>
+</ul>
+</div></div>
+<aside class="notes">
+<p>При ошибке шага flow останавливается, но артефакты успешных шагов уже сохранены. resume запускает новый run, переиспользуя успешные шаги: по умолчанию с упавшего шага, с –origin-run-id можно указать конкретный старый запуск, а resume start – начать с более раннего шага. Parameters и Configs при resume менять нельзя. spin появился в 2.19: он выполняет один шаг на входных артефактах последнего или указанного запуска, по умолчанию ничего не пишет в метаданные и не работает удалённо; –persist сохраняет результат в .metaflow_spin, прочитать его можно через inspect_spin(…).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="example" class="slide level2">
+<h2>Пример: две параллельные модели и resume</h2>
+<div class="columns">
+<div class="column" style="width:58%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/11-demo-flow.png" class="figure-small"></p>
+<figcaption>Граф демо-flow</figcaption>
+</figure>
+</div>
+<ul>
+<li><code>start</code> делит данные и запускает <code>model_logreg</code> и <code>model_rf</code></li>
+<li>ветки сохраняют <code>metrics</code>; <code>join</code> выбирает <code>best_model</code> по accuracy</li>
+<li><code>finalize</code> падает без <code>ready.txt</code>; после <code>resume</code> успешные шаги не пересчитываются</li>
+<li><code>sklearn.datasets.load_breast_cancer()</code>, локальный CPU, без сети</li>
+</ul>
+</div><div class="column" style="width:42%;">
+<div class="code-tight">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="" aria-label="1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb6-2"><a href="" aria-label="2"></a></span>
+<span id="cb6-3"><a href="" aria-label="3"></a><span class="at">@step</span></span>
+<span id="cb6-4"><a href="" aria-label="4"></a><span class="kw">def</span> join(<span class="va">self</span>, inputs):</span>
+<span id="cb6-5"><a href="" aria-label="5"></a>    <span class="va">self</span>.results <span class="op">=</span> {</span>
+<span id="cb6-6"><a href="" aria-label="6"></a>        x.model_name: x.metrics <span class="cf">for</span> x <span class="kw">in</span> inputs</span>
+<span id="cb6-7"><a href="" aria-label="7"></a>    }</span>
+<span id="cb6-8"><a href="" aria-label="8"></a>    <span class="va">self</span>.best_model <span class="op">=</span> <span class="bu">max</span>(</span>
+<span id="cb6-9"><a href="" aria-label="9"></a>        <span class="va">self</span>.results,</span>
+<span id="cb6-10"><a href="" aria-label="10"></a>        key<span class="op">=</span><span class="kw">lambda</span> n: <span class="va">self</span>.results[n][<span class="st">"accuracy"</span>],</span>
+<span id="cb6-11"><a href="" aria-label="11"></a>    )</span>
+<span id="cb6-12"><a href="" aria-label="12"></a>    <span class="va">self</span>.merge_artifacts(</span>
+<span id="cb6-13"><a href="" aria-label="13"></a>        inputs, exclude<span class="op">=</span>[<span class="st">"model_name"</span>, <span class="st">"metrics"</span>]</span>
+<span id="cb6-14"><a href="" aria-label="14"></a>    )</span>
+<span id="cb6-15"><a href="" aria-label="15"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.finalize)</span>
+<span id="cb6-16"><a href="" aria-label="16"></a></span>
+<span id="cb6-17"><a href="" aria-label="17"></a><span class="at">@step</span></span>
+<span id="cb6-18"><a href="" aria-label="18"></a><span class="kw">def</span> finalize(<span class="va">self</span>):</span>
+<span id="cb6-19"><a href="" aria-label="19"></a>    <span class="cf">if</span> <span class="kw">not</span> Path(<span class="st">"ready.txt"</span>).exists():</span>
+<span id="cb6-20"><a href="" aria-label="20"></a>        <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">"Create ready.txt and resume"</span>)</span>
+<span id="cb6-21"><a href="" aria-label="21"></a>    <span class="va">self</span>.report <span class="op">=</span> {</span>
+<span id="cb6-22"><a href="" aria-label="22"></a>        <span class="st">"best_model"</span>: <span class="va">self</span>.best_model,</span>
+<span id="cb6-23"><a href="" aria-label="23"></a>        <span class="st">"results"</span>: <span class="va">self</span>.results,</span>
+<span id="cb6-24"><a href="" aria-label="24"></a>    }</span>
+<span id="cb6-25"><a href="" aria-label="25"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="" aria-label="1"></a><span class="ex">python</span> model_selection.py run     <span class="co"># finalize падает</span></span>
+<span id="cb7-2"><a href="" aria-label="2"></a><span class="fu">touch</span> ready.txt</span>
+<span id="cb7-3"><a href="" aria-label="3"></a><span class="ex">python</span> model_selection.py resume  <span class="co"># ветки переиспользуются</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
+<aside class="notes">
+<p>Полный код ModelSelectionFlow – в исходном тексте семинара. Сценарий: start загружает breast cancer, делит train/test, запускает model_logreg и model_rf; join собирает results, выбирает лучшую модель по accuracy и переносит однозначные артефакты; finalize без ready.txt бросает RuntimeError; после создания ready.txt resume переиспользует start и обе ветки, выполняя только finalize и end. Доступ к результату: Flow(“ModelSelectionFlow”).latest_successful_run.data.best_model и Step(…).task.data.metrics.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="reliability" class="slide level2">
+<h2>Надёжность и чекпоинты</h2>
+<ul>
+<li><code>@retry</code> – повторы шага при временных сбоях</li>
+<li><code>@catch(var="failed")</code> – поймать ошибку и продолжить flow</li>
+<li><code>@timeout(seconds=...)</code> – ограничить время шага</li>
+<li><code>@exit_hook</code> – функция при успехе или ошибке всего flow</li>
+<li><code>@checkpoint</code> – необязательные чекпоинты внутри долгого шага (пакет <code>metaflow-checkpoint</code>)</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="" aria-label="1"></a><span class="ex">pip</span> install metaflow-checkpoint</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="" aria-label="1"></a><span class="im">from</span> metaflow <span class="im">import</span> current, checkpoint</span>
+<span id="cb9-2"><a href="" aria-label="2"></a></span>
+<span id="cb9-3"><a href="" aria-label="3"></a><span class="at">@checkpoint</span></span>
+<span id="cb9-4"><a href="" aria-label="4"></a><span class="at">@retry</span></span>
+<span id="cb9-5"><a href="" aria-label="5"></a><span class="at">@step</span></span>
+<span id="cb9-6"><a href="" aria-label="6"></a><span class="kw">def</span> train(<span class="va">self</span>):</span>
+<span id="cb9-7"><a href="" aria-label="7"></a>    ...</span>
+<span id="cb9-8"><a href="" aria-label="8"></a>    current.checkpoint.save()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="takeaway">
+<p><code>@checkpoint</code> – отдельный механизм для состояния внутри шага: дополняет артефакты между шагами, интегрируется с PyTorch, XGBoost и другими фреймворками</p>
+</div>
+<aside class="notes">
+<p>retry полезен при платформенных сбоях, catch перехватывает ошибку и позволяет продолжить, timeout защищает от зависших шагов. <span class="citation" data-cites="checkpoint">@checkpoint</span> – расширение metaflow-checkpoint – сохраняет progress внутри долгого обучения, чекпоинты привязаны к task и работают в foreach и между запусками. Это не то же самое, что сохранение артефактов после успешного шага: resume не требует <span class="citation" data-cites="checkpoint">@checkpoint</span>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="scaling" class="slide level2">
+<h2>Масштабирование и production</h2>
+<div class="columns">
+<div class="column" style="width:56%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/12-workflow.png" class="figure-small"></p>
+<figcaption>Local development → Scale to clouds → Operate in production</figcaption>
+</figure>
+</div>
+</div><div class="column" style="width:44%;">
+<ul>
+<li><strong>Локально:</strong> <code>run</code>, <code>resume</code>, <code>spin</code>, Client API – ноутбук без инфраструктуры</li>
+<li><strong>В облаке:</strong> <code>run --with kubernetes</code>, <code>@resources</code> – вертикально, <code>foreach</code> – горизонтально, <code>@parallel</code> – кластеры, spot-инстансы</li>
+<li><strong>В production:</strong> оркестратор (Argo Workflows, Step Functions, Airflow), CI/CD, <code>@project</code>, <code>@trigger</code></li>
+</ul>
+</div></div>
+<div class="takeaway">
+<p>Один и тот же flow: локально для разработки, в облаке для масштаба, в production-оркестраторе для регулярных запусков; локальному демо ничего из этого не нужно</p>
+</div>
+<aside class="notes">
+<p>На схеме – путь одного flow: локальная разработка без инфраструктуры, масштабирование в облаке вертикально через <span class="citation" data-cites="resources">@resources</span>, горизонтально через foreach и распределённо через <span class="citation" data-cites="parallel">@parallel</span>, затем эксплуатация в production через оркестратор (Argo Workflows, AWS Step Functions, Airflow), CI/CD, <span class="citation" data-cites="project">@project</span> и <span class="citation" data-cites="trigger">@trigger</span>. Для семинарского сценария всё это необязательно: демо локальное, на CPU и маленьком датасете.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="toolkit" class="slide level2">
+<h2>Инфраструктура через декораторы</h2>
+<div class="columns">
+<div class="column" style="width:58%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="assets/13-toolkit.png" class="figure-small"></p>
+<figcaption>Код с декораторами</figcaption>
+</figure>
+</div>
+</div><div class="column" style="width:42%;">
+<ul>
+<li><code>@conda_base(libraries=...)</code>, <code>@pypi</code> – зависимости и окружение</li>
+<li><code>@schedule(daily=True)</code> – расписание запусков</li>
+<li><code>@kubernetes(memory=...)</code> – память и ресурсы шага в облаке</li>
+<li><code>self.x</code> – артефакт; <code>@card</code> – визуализация шага и запуска</li>
+<li>данные и секреты: <code>metaflow.S3</code>, <code>@secrets</code></li>
+</ul>
+</div></div>
+<div class="takeaway">
+<p>Декораторы описывают требования к среде выполнения декларативно; локальный <code>python flow.py run</code> не требует ни одного из них</p>
+</div>
+<aside class="notes">
+<p>На слайде – один flow с декораторами, стрелки показывают, какой слой стека Metaflow закрывает: <span class="citation" data-cites="conda_base">@conda_base</span> и <span class="citation" data-cites="pypi">@pypi</span> – modeling и зависимости, <span class="citation" data-cites="schedule">@schedule</span> – orchestration, self.x – versioning и data, <span class="citation" data-cites="kubernetes">@kubernetes</span> – compute. Для слоя Data также используются metaflow.S3 и <span class="citation" data-cites="secrets">@secrets</span>; локальное демо обходится обычным <span class="citation" data-cites="step">@step</span> без инфраструктурных декораторов.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="conclusions" class="slide level2">
+<h2>Выводы и рекомендации</h2>
+<div class="columns">
+<div class="column" style="width:44%;">
+<h3 id="вывод">Вывод</h3>
+<p>Metaflow ценен не набором абстрактных слоёв, а тем, что снимает инфраструктурную работу с data scientist. В кейсе Netflix до него основное время уходило на кластеры, оркестрацию и перенос ноутбуков в production; после – шаги, артефакты и запуски версионируются автоматически, а один и тот же Python-код идёт от ноутбука до production. На практике это даёт воспроизводимый аудит экспериментов, быстрый разбор упавших production run локально и возможность одному ML-инженеру запускать несколько версий модели параллельно без DevOps.</p>
+<div class="takeaway">
+<p>Главное:</p>
+<ul>
+<li><strong>Шаг</strong> – точка сохранения артефактов;</li>
+<li><strong>Артефакты</strong> – версионируемое состояние;</li>
+<li><strong><code>resume</code></strong> – продолжение flow с упавшего шага.</li>
+</ul>
+</div>
+</div><div class="column" style="width:56%;">
+<h3 id="рекомендации">Рекомендации</h3>
+<ul>
+<li><strong>Делите flow по артефактам:</strong> шаг – самостоятельный этап с явными входами и выходами; но не дробите до одной строки – сохранение состояния стоит времени.</li>
+<li><strong>В артефактах храните ссылки:</strong> большие датасеты и модели – в S3 или файловом хранилище, в <code>self.*</code> – путь (так делают в реальных проектах на GitHub).</li>
+<li><strong>Делайте шаги идемпотентными:</strong> <code>resume</code> перезапускает упавший шаг целиком; письма, платежи и внешние записи защищайте отдельно.</li>
+<li><strong>Параметры и конфиги – вне кода:</strong> <code>Parameter</code> для входа конкретного run, <code>Config</code> для настроек и декораторов; при <code>resume</code> они фиксируются.</li>
+<li><strong>Перебор – через <code>foreach</code> + <code>join</code>:</strong> гиперпараметры и модели ветками, конфликты артефактов – явно через <code>merge_artifacts</code>.</li>
+<li><strong>Итерации – <code>spin</code>, сбои – <code>resume</code>:</strong> <code>spin</code> гоняет один шаг на реальных артефактах, <code>resume --origin-run-id</code> разбирает упавший production run локально.</li>
+</ul>
+</div></div>
+<aside class="notes">
+<p>Вывод опирается на практику: в докладе Netflix на YOW! 2022 описан путь data scientist, которая до Metaflow месяцами занималась инфраструктурой; в статье Яндекс Практикума Metaflow назван способом снизить стоимость хаоса на этапе разработки; в GitHub-проектах you-dont-need-a-bigger-boat и recs-at-resonable-scale один ML-инженер запускает несколько моделей в параллель через Metaflow и декораторы, а тяжёлые данные хранит в S3, передавая пути в self.*. Рекомендации – обобщение этих практик и документации: шаги идемпотентны, артефакты небольшие, параметры и конфиги зафиксированы, перебор через foreach, отладка через spin/resume.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="limitations" class="slide level2">
+<h2>Ограничения и источники</h2>
+<div class="columns">
+<div class="column" style="width:56%;">
+<h3 id="ограничения">Ограничения</h3>
+<ul>
+<li><strong>Не платформа инференса:</strong> Metaflow не разворачивает сервисы, не маршрутизирует трафик и не мониторит модели – это остаётся другим инструментам.</li>
+<li><strong>Resume не отменяет побочные эффекты:</strong> упавший шаг перезапускается целиком; письма, платежи и записи во внешние системы нужно делать идемпотентными.</li>
+<li><strong>Локальный режим – одна машина:</strong> ветки и <code>foreach</code> используют ядра CPU; на Windows нужен WSL2 или Linux.</li>
+<li><strong>Облако требует настройки:</strong> AWS Batch, Kubernetes, Argo и хранилище метаданных и артефактов настраиваются отдельно; AWS поддерживается из коробки, остальные облака и кластеры – через интеграции.</li>
+<li><strong>Зависимости – главный источник трения:</strong> <code>@conda</code>/<code>@pypi</code> закрывают Python-пакеты, но системные библиотеки требуют своего Docker-образа; в GitHub-issue встречаются сбои code package и запросы на единый способ задания образа.</li>
+<li><strong>UI, spin и чекпоинты – с оговорками:</strong> встроенного GUI нет (есть отдельный <code>metaflow-ui</code>, карточки и <code>card server</code>); <code>spin</code> по умолчанию не пишет метаданные и не работает удалённо; <code>@checkpoint</code> – отдельный пакет.</li>
+</ul>
+</div><div class="column" style="width:44%;">
+<h3 id="источники">Источники</h3>
+<div class="source-list">
+<ul>
+<li><a href="https://docs.metaflow.org/">docs.metaflow.org</a> – What is Metaflow, Creating Flows, Client API, Debugging/Resume, Authoring Flows, Configuring Flows, Production</li>
+<li><a href="https://github.com/Netflix/metaflow">Netflix/metaflow на GitHub</a> – код и issues</li>
+<li><a href="https://www.youtube.com/watch?v=3p4QMfXp8TU">Julie Amundson, YOW! 2022</a> – как Metaflow появился в Netflix</li>
+<li><a href="https://www.youtube.com/watch?v=KGpg8jwAda4">Savin Goyal, SciPy 2022</a> – зачем Metaflow data scientist</li>
+<li><a href="https://habr.com/ru/companies/yandex_praktikum/articles/1054782/">Яндекс Практикум</a> – workflow-фреймворки и границы Metaflow</li>
+<li><a href="https://habr.com/ru/companies/wunderfund/articles/985544/">Wunder Fund / Netflix</a> – spin и интерактивная разработка</li>
+<li><a href="https://habr.com/ru/companies/ruvds/articles/482462/">RUVDS</a> и <a href="https://habr.com/ru/companies/vk/articles/666604/">VK</a> – введение и сценарии</li>
+<li><a href="https://ya.zerocoder.ru/programmirovanie/metaflow/">zerocoder</a> – resume и побочные эффекты</li>
+<li><a href="https://github.com/jacopotagliabue/you-dont-need-a-bigger-boat">you-dont-need-a-bigger-boat</a>, <a href="https://github.com/jacopotagliabue/recs-at-resonable-scale">recs-at-resonable-scale</a>, <a href="https://github.com/outerbounds/full-stack-ML-metaflow-tutorial">full-stack-ML-metaflow-tutorial</a> – реальные пайплайны</li>
+<li><a href="https://enginiring-practices-ml-4e22ab.gitlab.io/1.intro/4.%20seminar_topics.html">Темы семинаров курса</a> – тема 3.3</li>
+</ul>
+</div>
+</div></div>
+<aside class="notes">
+<p>Ограничения собраны из документации и практики: Яндекс Практикум прямо указывает, что Metaflow не платформа управления инференсом; zerocoder предупреждает, что resume не гарантирует безопасный повтор внешних действий; документация требует WSL2 на Windows; облачные бэкенды и хранилище настраиваются отдельно; GitHub issues Netflix/metaflow показывают трение с зависимостями и code package (например, #108 про corrupt package tarball и #489 про единый способ задания container image); UI вынесен в отдельный проект metaflow-ui; spin по умолчанию не пишет метаданные и не работает удалённо; <span class="citation" data-cites="checkpoint">@checkpoint</span> поставляется пакетом metaflow-checkpoint. Ссылки на исследования – на слайде.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="questions" class="slide level2 qa-slide">
+<h2>Остались вопросы?</h2>
+<div class="qa-links">
+<p><a href="https://github.com/jacopotagliabue/you-dont-need-a-bigger-boat">Примеры реальных пайплайнов на GitHub</a></p>
+</div>
+<aside class="notes">
+<p>Спасибо за внимание. Если вопрос про конкретный flow, можно разобрать граф шагов, артефакты, ветвления, resume и spin на примере. Ссылка на публичный пайплайн на Metaflow – на слайде.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+
+</section>
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="presentation_files/libs/revealjs/dist/reveal.js"></script>
+  <!-- reveal.js plugins -->
+  <script src="presentation_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/quarto-support/support.js"></script>
+  
+
+  <script src="presentation_files/libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/search/search.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="presentation_files/libs/revealjs/plugin/math/math.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+'controlsAuto': false,
+'previewLinksAuto': false,
+'pdfSeparateFragments': false,
+'autoAnimateEasing': "ease",
+'autoAnimateDuration': 1,
+'autoAnimateUnmatched': true,
+'jumpToSlide': true,
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'smaller': false,
+ 
+        // Display controls in the bottom right corner
+        controls: true,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: false,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'edges',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: 'c/t',
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: true,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: false,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'linear',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: false,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'fade',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'default',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'fade',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        // The "normal" size of the presentation, aspect ratio will be preserved
+        // when the presentation is scaled to fit different resolutions. Can be
+        // specified using percentage units.
+        width: 1280,
+
+        height: 720,
+
+        // Factor of the display size that should remain empty around the content
+        margin: 5.0e-2,
+
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+
+        // reveal.js plugins
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport,
+
+          RevealMath,
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    <script id="quarto-html-after-body" type="application/javascript">
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
+          }
+          return false;
+        }
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copied!");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copied!");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
+          }
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
+          for (const childEl of codeEl.children) {
+            if (isCodeAnnotation(childEl)) {
+              childEl.remove();
+            }
+          }
+          return codeEl.innerText;
+        }
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp('/' + window.location.host + '/');
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
+              }
+              if (!link.classList.contains('no-external-icon')) {
+              }
+            }
+          }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
+          });
+        }
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
+    
+
+</body></html>

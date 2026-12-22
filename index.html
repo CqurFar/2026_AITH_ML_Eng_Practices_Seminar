@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru" xml:lang="ru"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>METAFLOW. АРТЕФАКТЫ И ВОЗОБНОВЛЕНИЕ ЗАПУСКА. – Metaflow</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-1db1e2cb17ef78b67f99d80b8353dd82.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Поиск не дал результатов",
+    "search-matching-documents-text": "Результаты поиска",
+    "search-copy-link-title": "Скопировать ссылку",
+    "search-hide-matches-text": "Скрыть дополнительные результаты",
+    "search-more-match-text": "дополнительный результат в этом документе",
+    "search-more-matches-text": "дополнительных результата(-ов) в этом документе",
+    "search-clear-button-title": "Очистить",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Отменить",
+    "search-submit-button-title": "Найти",
+    "search-label": "Поиск"
+  }
+}</script>
+
+
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Содержание</h2>
+   
+  <ul class="collapse">
+  <li><a href="#введение" id="toc-введение" class="nav-link active" data-scroll-target="#введение">Введение</a></li>
+  <li><a href="#фреймворк" id="toc-фреймворк" class="nav-link" data-scroll-target="#фреймворк">Фреймворк</a></li>
+  <li><a href="#возможности-и-сценарии-работы" id="toc-возможности-и-сценарии-работы" class="nav-link" data-scroll-target="#возможности-и-сценарии-работы">Возможности и сценарии работы</a></li>
+  <li><a href="#workflow-подход-и-графы" id="toc-workflow-подход-и-графы" class="nav-link" data-scroll-target="#workflow-подход-и-графы">Workflow подход и графы</a></li>
+  <li><a href="#workflow-подход-в-metaflow" id="toc-workflow-подход-в-metaflow" class="nav-link" data-scroll-target="#workflow-подход-в-metaflow">Workflow подход в Metaflow</a></li>
+  <li><a href="#инкременты-работы" id="toc-инкременты-работы" class="nav-link" data-scroll-target="#инкременты-работы">Инкременты работы</a></li>
+  <li><a href="#доступ-к-артефактам-завершённого-запуска" id="toc-доступ-к-артефактам-завершённого-запуска" class="nav-link" data-scroll-target="#доступ-к-артефактам-завершённого-запуска">Доступ к артефактам завершённого запуска</a></li>
+  <li><a href="#сбой-resume-и-spin" id="toc-сбой-resume-и-spin" class="nav-link" data-scroll-target="#сбой-resume-и-spin">Сбой, resume и spin</a></li>
+  <li><a href="#пример-две-параллельные-модели-и-resume" id="toc-пример-две-параллельные-модели-и-resume" class="nav-link" data-scroll-target="#пример-две-параллельные-модели-и-resume">Пример: две параллельные модели и resume</a></li>
+  <li><a href="#масштабирование-и-production" id="toc-масштабирование-и-production" class="nav-link" data-scroll-target="#масштабирование-и-production">Масштабирование и production</a></li>
+  <li><a href="#источники" id="toc-источники" class="nav-link" data-scroll-target="#источники">Источники</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">METAFLOW. АРТЕФАКТЫ И ВОЗОБНОВЛЕНИЕ ЗАПУСКА.</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/01-title.png" class="img-fluid figure-img"></p>
+<figcaption>Metaflow</figcaption>
+</figure>
+</div>
+<section id="введение" class="level2">
+<h2 class="anchored" data-anchor-id="введение">Введение</h2>
+<p>Прежде всего, когда речь идёт о создании большого продакшен-решения, от компании требуются большие и серьёзные вложения: собственная платформенная команда, развитая инфраструктура и налаженные внутренние процессы. По сути, внутри компании появляется ещё один продукт – только для внутренних пользователей.</p>
+<p>Большинству компаний такой путь не нужен и не окупится. Поэтому на практике они часто выбирают более лёгкие подходы, один из них – workflow-фреймворки для продолжительного цикла моделей.</p>
+</section>
+<section id="фреймворк" class="level2">
+<h2 class="anchored" data-anchor-id="фреймворк">Фреймворк</h2>
+<p><code>Metaflow</code> – фреймворк для упрощения разработки, развёртывания и эксплуатации проектов Data Science и Machine Learning. Первоначально он разрабатывался внутри Netflix. В 2019 году компания открыла проект как open source. Причиной появления стала проблема перехода от исследовательского ML-кода к полноценным работающим системам.</p>
+<p>В процессе разработки ML-проектов дата-сайентисты обычно работают с <code>Jupyter</code>, Python-скриптами и различными библиотеками. Такой подход хорошо подходит для исследования данных, экспериментов и быстрого создания прототипов, но начинает создавать проблемы по мере усложнения проекта. Основная задача <code>Metaflow</code> – предоставить единый механизм для организации полного рабочего процесса:</p>
+<ul>
+<li>от получения и обработки данных</li>
+<li>до обучения модели, оценки качества, сохранения результатов и запуска процесса в production</li>
+</ul>
+<p><code>Metaflow</code> даёт разработчикам следующие преимущества:</p>
+<ol type="1">
+<li>Минимизирует затраты времени на решение вспомогательных задач, позволяя быстро проходить по шагам итеративного процесса разработки и добираться до релизных версий продуктов.</li>
+<li>Позволяет надёжно и с минимальными накладными расходами эксплуатировать системы, выведенные в продакшн.</li>
+</ol>
+<p>Представим группу специалистов, работающих над рекомендательной системой онлайн-кинотеатра. Дата-сайентист обучает модель в ноутбуке и получает хорошие результаты. Через несколько недель коллегам уже сложно понять, какая версия данных использовалась, какие гиперпараметры были выбраны и какой код привёл к этим результатам. На ранних этапах это воспринимается как неудобство, но по мере роста команды превращается в системную инженерную проблему.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/02-lifecycle.png" class="img-fluid figure-img"></p>
+<figcaption>Prototype → Scaling → Production</figcaption>
+</figure>
+</div>
+<p>Проект проходит три стадии:</p>
+<ol type="1">
+<li><strong>Prototyping</strong> – разработка и тестирование workflow локально, без развёртывания инфраструктуры.</li>
+<li><strong>Scaling</strong> – масштабирование вычислений и данных, проверка поведения системы в условиях, приближенных к production.</li>
+<li><strong>Production</strong> – высокодоступные производственные запуски, не требующие постоянного внимания человека.</li>
+</ol>
+</section>
+<section id="возможности-и-сценарии-работы" class="level2">
+<h2 class="anchored" data-anchor-id="возможности-и-сценарии-работы">Возможности и сценарии работы</h2>
+<p><code>Metaflow</code> даёт единый API для всей инфраструктуры, а также набор инструментов, необходимых для ведения проектов в области анализа данных от прототипа до деплоя.</p>
+<p>Возможности <code>Metaflow</code>:</p>
+<ol type="1">
+<li><strong>Моделирование</strong> – можно использовать любые Python-библиотеки, они надёжно доступны во всех средах.</li>
+<li><strong>Развёртывание</strong> – поддержка высокодоступных рабочих процессов производственного уровня.</li>
+<li><strong>Версионирование</strong> – автоматическое отслеживание всех flow, экспериментов и артефактов.</li>
+<li><strong>Оркестрация</strong> – упрощение создания рабочих процессов и их тестирования.</li>
+<li><strong>Вычисления</strong> – использование облачной инфраструктуры, вычислительных кластеров и Kubernetes для масштабируемости.</li>
+<li><strong>Данные</strong> – помимо управления потоком данных внутри рабочего процесса, шаблоны доступа к данным из хранилищ и data lake.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/03-capabilities.png" class="img-fluid figure-img"></p>
+<figcaption>Шесть слоёв единого API Metaflow</figcaption>
+</figure>
+</div>
+<p>Сценарии:</p>
+<ol type="1">
+<li><strong>Коллаборация</strong> – один дата-сайентист хочет помочь другому в поиске источника ошибки. Через Client API и карточки можно получить доступ к коду, параметрам, артефактам и метаданным запуска, в котором возникла ошибка.</li>
+<li><strong>Продолжение выполнения остановленных задач</strong> – задача остановилась с ошибкой или была остановлена намеренно. Ошибку исправили. Нужно перезапустить задачу так, чтобы успешные шаги не выполнялись заново, а работа продолжилась с шага, в котором произошёл сбой.</li>
+<li><strong>Гибридное выполнение задач</strong> – один шаг выполняется локально (например, загрузка данных из локального файла), а другой, требующий больших вычислительных ресурсов (например, обучение модели), – в облаке.</li>
+<li><strong>Исследование метаданных после выполнения задачи</strong> – несколько дата-сайентистов подбирают гиперпараметры одной модели. После выполнения запусков нужно проанализировать метрики и выбрать набор гиперпараметров, который показал себя наилучшим образом.</li>
+<li><strong>Использование нескольких версий пакетов</strong> – в проекте нужны разные версии библиотек: например, при препроцессинге одна версия, а при моделировании другая.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/04-priorities.png" class="img-fluid figure-img"></p>
+<figcaption>Ценность для data scientist и потребность в инфраструктуре</figcaption>
+</figure>
+</div>
+</section>
+<section id="workflow-подход-и-графы" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-подход-и-графы">Workflow подход и графы</h2>
+<p>Чтобы понять концепцию <code>Metaflow</code>, необходимо разобраться в двух понятиях: Workflow и Directed Graph.</p>
+<p><strong>Workflow</strong> – организованная последовательность операций, которые необходимо выполнить для достижения определённого результата. Каждая операция может зависеть от результатов предыдущих. Например, типичный ML-workflow:</p>
+<ol type="1">
+<li>получение данных</li>
+<li>их анализ и исследование</li>
+<li>предобработка данных, отбор и инжиниринг фичей</li>
+<li>разделение на выборки train/validation/test (или фолды для кросс-валидации)</li>
+<li>обучение модели</li>
+<li>оценка качества</li>
+<li>сохранение модели</li>
+</ol>
+<p><strong>Directed Graph</strong> (ориентированный граф) – структура, состоящая из узлов/вершин (отдельных операций) и рёбер, которые показывают направление перехода и зависимость между операциями. Граф позволяет представить сложный вычислительный процесс не просто как линейный список операций, а как структуру зависимостей.</p>
+<p>При таком подходе описываются не только сами вычисления, но и зависимости между ними. Например, обучение модели невозможно начать до подготовки данных, а обучение логистической регрессии и случайного леса можно выполнять независимо друг от друга.</p>
+<p><strong>DAG</strong> (ориентированный ациклический граф) – отличается тем, что не содержит направленных циклов, то есть невозможно пройти по направлению рёбер и вернуться в исходную вершину. Вычисления организованы так, что зависимости не образуют бесконечных циклов.</p>
+<p>DAG удобен для оркестрации: он задаёт порядок выполнения операций. Если две вершины не зависят друг от друга, их можно выполнять параллельно. Графы <code>Metaflow</code> являются ориентированными и ациклическими. Фреймворк также поддерживает дополнительные конструкции – условные переходы и рекурсивные шаги – в актуальных версиях.</p>
+</section>
+<section id="workflow-подход-в-metaflow" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-подход-в-metaflow">Workflow подход в Metaflow</h2>
+<p>Workflow в <code>Metaflow</code> – граф шагов (<code>steps</code>), где каждый шаг представляет собой изолированный фрагмент Python-кода с явными входами и выходами. Разработчик описывает полный процесс обработки данных, обучения и оценки модели как единую последовательность связанных этапов.</p>
+<p>Чтобы обеспечить воспроизводимость, отслеживаемость и возможность вернуться к любому эксперименту спустя месяцы или даже годы, фреймворк формирует вокруг вычислений собственную объектную модель.</p>
+<ol type="1">
+<li><p><strong>Flow</strong> – основной рабочий процесс, представляющий собой граф вычислительных операций. Описывает, какие задачи необходимо выполнить, в каком порядке и как передаются данные между ними. Определяется через класс, который наследуется от <code>FlowSpec</code>. Пример:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LinearFlow(FlowSpec):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div></li>
+<li><p><strong>FlowSpec</strong> – базовый класс, от которого наследуются пользовательские workflow. Он служит основой для определения логики всего вычислительного процесса:</p>
+<ul>
+<li>определение шагов через декоратор <code>@step</code></li>
+<li>определение переходов между шагами через <code>self.next()</code></li>
+<li>передача и сохранение данных через <code>self</code></li>
+<li>описание параметров запуска</li>
+<li>организация ветвлений и параллельных вычислений</li>
+</ul>
+<p>Пример:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, step</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div></li>
+<li><p><strong>Step</strong> – отдельный этап вычислительного процесса. Минимальная единица выполнения, которая обновляет состояние системы после завершения.</p>
+<ul>
+<li>обозначается декоратором <code>@step</code></li>
+<li>состояние версионируется и хранится постоянно</li>
+</ul>
+<p>Пример:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.x <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div></li>
+</ol>
+<p><strong>Artifact</strong> – любой атрибут <code>self.x</code>, созданный в шаге. После успешного завершения task <code>Metaflow</code> сохраняет такие атрибуты, поэтому они доступны в следующих шагах и их можно извлечь после запуска. Если следующий шаг завершится ошибкой, предыдущий успешно выполненный шаг не потребуется запускать заново. Поэтому шаги рекомендуется делать достаточно самостоятельными и логически завершёнными, но не слишком маленькими – сохранение состояния также создаёт вычислительные и инфраструктурные накладные расходы.</p>
+<ol start="4" type="1">
+<li><p><strong>Run</strong> – конкретный запуск определённого Flow. Если трижды выполнить один и тот же workflow, появятся три отдельных запуска. Каждый запуск имеет собственный идентификатор (<code>Run ID</code>), параметры выполнения, состояние и результаты.</p>
+<p>Пример: <code>python linear.py run</code> создаёт новый Run с новым <code>Run ID</code>; <code>python linear.py resume</code> тоже создаёт новый Run (команда <code>resume</code> подробно описана в разделе «Сбой, resume и spin»).</p></li>
+<li><p><strong>Task</strong> – конкретный экземпляр выполнения отдельного шага, то есть фактическое выполнение операции во время Run. Например, если шаг обучения модели выполняется для пяти различных наборов гиперпараметров через <code>foreach</code>, <code>Metaflow</code> создаст несколько отдельных Task, соответствующих одному логическому Step. Один Step может порождать множество Task.</p>
+<p>Пример: <code>Step("LinearFlow/2/start").task.data.x</code> обращается к задаче шага <code>start</code>; полный путь объекта – <code>Flow/run/step/task</code>. Несколько Task у одного Step появляются, например, в <code>foreach</code> (см. вкладку Foreach ниже).</p></li>
+</ol>
+<p>Минимальный линейный flow:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, step</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LinearFlow(FlowSpec):</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.message <span class="op">=</span> <span class="st">"hello"</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.a)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> a(<span class="va">self</span>):</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> end(<span class="va">self</span>):</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="va">self</span>.message)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    LinearFlow()</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Запуск и просмотр графа:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py run</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py show</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/05-linear-flow.png" class="img-fluid figure-img"></p>
+<figcaption>Линейный граф start → a → end</figcaption>
+</figure>
+</div>
+<p>На схемах <code>a</code> и <code>b</code> – условные имена шагов; в реальном коде имена задаёт разработчик.</p>
+<section id="ветвление-и-join" class="level3">
+<h3 class="anchored" data-anchor-id="ветвление-и-join">Ветвление и join</h3>
+<p>Статическое ветвление запускает несколько шагов параллельно:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.model_logreg, <span class="va">self</span>.model_rf)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model_logreg(<span class="va">self</span>):</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.join)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model_rf(<span class="va">self</span>):</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.join)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> join(<span class="va">self</span>, inputs):</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.results <span class="op">=</span> {inp.model_name: inp.metrics <span class="cf">for</span> inp <span class="kw">in</span> inputs}</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.merge_artifacts(inputs, exclude<span class="op">=</span>[<span class="st">"model_name"</span>, <span class="st">"metrics"</span>])</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>каждая ветка должна сходиться в join; join-шаг получает дополнительный аргумент <code>inputs</code></li>
+<li>результаты веток доступны по именам шагов: <code>inputs.model_logreg.metrics</code></li>
+<li>одинаковые имена артефактов с разными значениями создают неоднозначность; <code>merge_artifacts(inputs, exclude=..., include=...)</code> переносит однозначные артефакты и позволяет явно разрешить конфликты</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/06-branch.png" class="img-fluid figure-img"></p>
+<figcaption>Ветвление start → a / b → join → end</figcaption>
+</figure>
+</div>
+<p>Три альтернативных способа ветвления (переключаются вкладками):</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Foreach</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Conditionals (2.18+)</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">Recursion (2.18+)</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<p><strong>Foreach</strong> создаёт параллельные копии шага по элементам списка-артефакта:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.titles <span class="op">=</span> [<span class="st">"Stranger Things"</span>, <span class="st">"House of Cards"</span>, <span class="st">"Narcos"</span>]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.process, foreach<span class="op">=</span><span class="st">"titles"</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(<span class="va">self</span>):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.title <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span><span class="bu">input</span><span class="sc">}</span><span class="ss"> processed"</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.join)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>foreach="items"</code> указывает имя списка-артефакта</li>
+<li>для каждого элемента создаётся отдельный Task шага <code>process</code></li>
+<li>текущий элемент доступен как <code>self.input</code></li>
+<li>после цикла обязателен join</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> join(<span class="va">self</span>, inputs):</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.titles <span class="op">=</span> [inp.title <span class="cf">for</span> inp <span class="kw">in</span> inputs]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/07-foreach.png" class="img-fluid figure-img"></p>
+<figcaption>Foreach: start → a → join</figcaption>
+</figure>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<p><strong>Conditionals</strong> выбирают ровно одну ветку по значению артефакта:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.choice <span class="op">=</span> <span class="st">"head"</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>({<span class="st">"head"</span>: <span class="va">self</span>.head, <span class="st">"tails"</span>: <span class="va">self</span>.tails}, condition<span class="op">=</span><span class="st">"choice"</span>)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>ключи словаря – возможные значения артефакта, значения – шаги-кандидаты</li>
+<li>выполняется только одна ветка, поэтому join не нужен</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/08-conditionals.png" class="img-fluid figure-img"></p>
+<figcaption>Conditional branching</figcaption>
+</figure>
+</div>
+</div>
+<div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
+<p><strong>Recursion</strong> – частный случай условного самоперехода: один шаг повторяет сам себя по условию. Между разными шагами произвольные циклы запрещены, поэтому граф остаётся ациклическим:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> loop(<span class="va">self</span>):</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.x <span class="op">=</span> <span class="bu">getattr</span>(<span class="va">self</span>, <span class="st">"x"</span>, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.again <span class="op">=</span> <span class="va">self</span>.x <span class="op">&lt;</span> <span class="dv">5</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.<span class="bu">next</span>({<span class="va">True</span>: <span class="va">self</span>.loop, <span class="va">False</span>: <span class="va">self</span>.end}, condition<span class="op">=</span><span class="st">"again"</span>)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/09-recursion.png" class="img-fluid figure-img"></p>
+<figcaption>Recursion</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="инкременты-работы" class="level2">
+<h2 class="anchored" data-anchor-id="инкременты-работы">Инкременты работы</h2>
+<p><strong>Artifact</strong> – сохранённый результат выполнения шага, который может использоваться последующими шагами и извлекаться после завершения workflow. В обычном Python-коде переменная существует в рамках определённой области видимости и времени жизни процесса. В <code>Metaflow</code> результаты автоматически сохраняются между шагами:</p>
+<ul>
+<li>на этапе <code>start</code> создаётся артефакт <code>data</code></li>
+<li><code>Metaflow</code> сохраняет его после завершения шага</li>
+<li>на этапе <code>process</code> артефакт становится доступен</li>
+<li>создаётся новый артефакт <code>result</code></li>
+<li>на этапе <code>end</code> доступны оба ранее созданных артефакта</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/10-artifacts-scopes.png" class="img-fluid figure-img"></p>
+<figcaption>Области видимости: Flow – Configs, Run – Parameters, Step – Artifacts</figcaption>
+</figure>
+</div>
+<p><strong>Parameter</strong> – задаётся перед запуском Flow и позволяет изменять поведение workflow без непосредственного редактирования кода. Например, можно обучать модель на разных датасетах или задавать различные значения гиперпараметров. Один и тот же workflow можно запускать с различными параметрами, не изменяя исходный код:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, Parameter, step</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TrainFlow(FlowSpec):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    alpha <span class="op">=</span> Parameter(<span class="st">"alpha"</span>, <span class="bu">help</span><span class="op">=</span><span class="st">"Learning rate"</span>, default<span class="op">=</span><span class="fl">0.01</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    folds <span class="op">=</span> Parameter(<span class="st">"folds"</span>, default<span class="op">=</span><span class="dv">3</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="va">self</span>.alpha, <span class="va">self</span>.folds)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> end(<span class="va">self</span>):</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span></span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> train_flow.py run <span class="at">--alpha</span> 0.05 <span class="at">--folds</span> 5</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> train_flow.py run <span class="at">--help</span></span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Config</strong> – конфиг workflow до начала его выполнения. В отличие от Parameter, который предназначен для передачи значений конкретному запуску, Config позволяет управлять конфигурацией самого процесса, в том числе настройками декораторов и production-развёртывания. Появился в Metaflow 2.13+:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, Config, step, timeout</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TimeoutConfigFlow(FlowSpec):</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    config <span class="op">=</span> Config(<span class="st">"config"</span>, default<span class="op">=</span><span class="st">"myconfig.json"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@timeout</span>(seconds<span class="op">=</span>config.timeout)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"timeout:"</span>, <span class="va">self</span>.config.timeout)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> end(<span class="va">self</span>):</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span></span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> timeout_config.py <span class="at">--config</span> config myconfig2.json run</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> timeout_config.py <span class="at">--config-value</span> config <span class="st">'{"timeout": 10}'</span> run</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Через <code>Config</code> можно задать разные вычислительные требования для development и production: например, в декораторах <code>@resources</code> или <code>@kubernetes</code> подставлять значения из конфига с помощью <code>config_expr</code>. Сами декораторы описаны в разделе «Масштабирование и production».</p>
+</section>
+<section id="доступ-к-артефактам-завершённого-запуска" class="level2">
+<h2 class="anchored" data-anchor-id="доступ-к-артефактам-завершённого-запуска">Доступ к артефактам завершённого запуска</h2>
+<p>Client API используется для инспекции результатов прошлых запусков из Python-кода и ноутбуков. Иерархия объектов: <code>Metaflow → Flow → Run → Step → Task → DataArtifact</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/11-client-api-hierarchy.png" class="img-fluid figure-img"></p>
+<figcaption>Иерархия объектов Client API</figcaption>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> Flow, Step, Run</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>flow <span class="op">=</span> Flow(<span class="st">"LinearFlow"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> flow.latest_successful_run</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run.data.message)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(Step(<span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>pathspec<span class="sc">}</span><span class="ss">/start"</span>).task.data.message)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(Run(<span class="st">"LinearFlow/2"</span>)[<span class="st">"end"</span>].task.data.message)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>Flow("Name")</code> – flow по имени; <code>Flow.latest_run</code> – последний запуск, <code>latest_successful_run</code> – последний успешный</li>
+<li><code>Run("Name/2")</code> – конкретный запуск по pathspec</li>
+<li><code>Step("Name/2/join")</code> – шаг запуска; <code>Task</code> – фактическое выполнение шага</li>
+<li>у <code>Task</code> доступны <code>data</code>, <code>artifacts</code>, <code>successful</code>, <code>exception</code>, <code>stdout</code>, <code>stderr</code></li>
+<li>у <code>Run</code> – <code>data</code>, <code>successful</code>, <code>finished</code>, <code>finished_at</code>, <code>code</code></li>
+</ul>
+<p>CLI:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py show</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py card view start</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py card list</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> linear.py card server</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>@card</code> добавляет к шагу визуальный отчёт. Default Card показывает параметры, артефакты и граф DAG. Карточки сохраняются и версионируются; локальный просмотр – <code>card server</code> на <code>localhost:8324</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/12-card-example.png" class="img-fluid figure-img"></p>
+<figcaption>Пример Default Card: параметры, артефакты и DAG</figcaption>
+</figure>
+</div>
+</section>
+<section id="сбой-resume-и-spin" class="level2">
+<h2 class="anchored" data-anchor-id="сбой-resume-и-spin">Сбой, resume и spin</h2>
+<p>Когда шаг завершается с ошибкой, flow останавливается, но артефакты успешных шагов уже сохранены. В логах виден идентификатор вида <code>run-id/step/task-id</code>.</p>
+<p><strong>resume</strong> – команда, которая продолжает запуск с упавшего шага, переиспользуя результаты успешных шагов:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py resume</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py resume <span class="at">--origin-run-id</span> 3</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py resume start</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>по умолчанию возобновляется последний локальный run</li>
+<li><code>--origin-run-id</code> указывает конкретный запуск</li>
+<li><code>resume start</code> начинает с более раннего шага; если указать шаг после упавшего, выполнение всё равно начнётся с упавшего</li>
+<li>создаётся новый run id</li>
+<li>Parameters и Configs берутся из исходного run – менять их при <code>resume</code> нельзя</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/13-run-resume-spin.png" class="img-fluid figure-img"></p>
+<figcaption>run – выполнить всё, resume – с упавшего шага, spin – один шаг</figcaption>
+</figure>
+</div>
+<p><strong>spin</strong> (Metaflow 2.19+) – команда для быстрой проверки отдельного шага на входных артефактах последнего или прошлого запуска:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py spin model_logreg</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py spin model_logreg <span class="at">--persist</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> flow.py spin 32455/train/355</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>по умолчанию <code>spin</code> не пишет метаданные и артефакты, его результаты не видны в UI и Client API</li>
+<li><code>--persist</code> сохраняет артефакты в локальный <code>.metaflow_spin</code>; доступ – через <code>inspect_spin(".")</code></li>
+<li><code>--artifacts-module</code> позволяет подменить входные артефакты файлом с <code>ARTIFACTS = {...}</code></li>
+<li><code>spin</code> не выполняет шаги удалённо и может работать нестабильно с conditionals</li>
+<li><code>spin</code> не заменяет <code>resume</code>: <code>resume</code> продолжает реальный упавший запуск, <code>spin</code> – локальный эксперимент с одним шагом</li>
+</ul>
+<p>Дополнительные декораторы для надёжности: <code>@retry</code> (повторы шага), <code>@catch</code> (перехват ошибки и продолжение), <code>@timeout</code> (ограничение времени выполнения).</p>
+</section>
+<section id="пример-две-параллельные-модели-и-resume" class="level2">
+<h2 class="anchored" data-anchor-id="пример-две-параллельные-модели-и-resume">Пример: две параллельные модели и resume</h2>
+<p>Соберём flow, который сравнивает две модели, сохраняет метрики как артефакты, выбирает лучшую и восстанавливается после заранее подготовленного сбоя.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/14-demo-flow.png" class="img-fluid figure-img"></p>
+<figcaption>Граф демо: две параллельные ветки и сбой в finalize</figcaption>
+</figure>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> FlowSpec, step</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_breast_cancer</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.ensemble <span class="im">import</span> RandomForestClassifier</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> accuracy_score, f1_score</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelSelectionFlow(FlowSpec):</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> start(<span class="va">self</span>):</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>        data <span class="op">=</span> load_breast_cancer(as_frame<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.X_train, <span class="va">self</span>.X_test, <span class="va">self</span>.y_train, <span class="va">self</span>.y_test <span class="op">=</span> train_test_split(</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>            data.data,</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>            data.target,</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>            test_size<span class="op">=</span><span class="fl">0.25</span>,</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>            random_state<span class="op">=</span><span class="dv">42</span>,</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>            stratify<span class="op">=</span>data.target,</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.model_logreg, <span class="va">self</span>.model_rf)</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> model_logreg(<span class="va">self</span>):</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>        model <span class="op">=</span> LogisticRegression(max_iter<span class="op">=</span><span class="dv">1000</span>)</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>        model.fit(<span class="va">self</span>.X_train, <span class="va">self</span>.y_train)</span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a>        pred <span class="op">=</span> model.predict(<span class="va">self</span>.X_test)</span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.model_name <span class="op">=</span> <span class="st">"logreg"</span></span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.metrics <span class="op">=</span> {</span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>            <span class="st">"accuracy"</span>: accuracy_score(<span class="va">self</span>.y_test, pred),</span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>            <span class="st">"f1"</span>: f1_score(<span class="va">self</span>.y_test, pred),</span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.join)</span>
+<span id="cb19-35"><a href="#cb19-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-37"><a href="#cb19-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> model_rf(<span class="va">self</span>):</span>
+<span id="cb19-38"><a href="#cb19-38" aria-hidden="true" tabindex="-1"></a>        model <span class="op">=</span> RandomForestClassifier(n_estimators<span class="op">=</span><span class="dv">100</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb19-39"><a href="#cb19-39" aria-hidden="true" tabindex="-1"></a>        model.fit(<span class="va">self</span>.X_train, <span class="va">self</span>.y_train)</span>
+<span id="cb19-40"><a href="#cb19-40" aria-hidden="true" tabindex="-1"></a>        pred <span class="op">=</span> model.predict(<span class="va">self</span>.X_test)</span>
+<span id="cb19-41"><a href="#cb19-41" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.model_name <span class="op">=</span> <span class="st">"random_forest"</span></span>
+<span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.metrics <span class="op">=</span> {</span>
+<span id="cb19-43"><a href="#cb19-43" aria-hidden="true" tabindex="-1"></a>            <span class="st">"accuracy"</span>: accuracy_score(<span class="va">self</span>.y_test, pred),</span>
+<span id="cb19-44"><a href="#cb19-44" aria-hidden="true" tabindex="-1"></a>            <span class="st">"f1"</span>: f1_score(<span class="va">self</span>.y_test, pred),</span>
+<span id="cb19-45"><a href="#cb19-45" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb19-46"><a href="#cb19-46" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.join)</span>
+<span id="cb19-47"><a href="#cb19-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-48"><a href="#cb19-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-49"><a href="#cb19-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> join(<span class="va">self</span>, inputs):</span>
+<span id="cb19-50"><a href="#cb19-50" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.results <span class="op">=</span> {inp.model_name: inp.metrics <span class="cf">for</span> inp <span class="kw">in</span> inputs}</span>
+<span id="cb19-51"><a href="#cb19-51" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.best_model <span class="op">=</span> <span class="bu">max</span>(<span class="va">self</span>.results, key<span class="op">=</span><span class="kw">lambda</span> name: <span class="va">self</span>.results[name][<span class="st">"accuracy"</span>])</span>
+<span id="cb19-52"><a href="#cb19-52" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.merge_artifacts(inputs, exclude<span class="op">=</span>[<span class="st">"model_name"</span>, <span class="st">"metrics"</span>])</span>
+<span id="cb19-53"><a href="#cb19-53" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.finalize)</span>
+<span id="cb19-54"><a href="#cb19-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-55"><a href="#cb19-55" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-56"><a href="#cb19-56" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> finalize(<span class="va">self</span>):</span>
+<span id="cb19-57"><a href="#cb19-57" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> Path(<span class="st">"ready.txt"</span>).exists():</span>
+<span id="cb19-58"><a href="#cb19-58" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">"Simulated failure: create ready.txt and resume"</span>)</span>
+<span id="cb19-59"><a href="#cb19-59" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.report <span class="op">=</span> {</span>
+<span id="cb19-60"><a href="#cb19-60" aria-hidden="true" tabindex="-1"></a>            <span class="st">"best_model"</span>: <span class="va">self</span>.best_model,</span>
+<span id="cb19-61"><a href="#cb19-61" aria-hidden="true" tabindex="-1"></a>            <span class="st">"results"</span>: <span class="va">self</span>.results,</span>
+<span id="cb19-62"><a href="#cb19-62" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb19-63"><a href="#cb19-63" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.<span class="bu">next</span>(<span class="va">self</span>.end)</span>
+<span id="cb19-64"><a href="#cb19-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-65"><a href="#cb19-65" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb19-66"><a href="#cb19-66" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> end(<span class="va">self</span>):</span>
+<span id="cb19-67"><a href="#cb19-67" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"Best model:"</span>, <span class="va">self</span>.best_model)</span>
+<span id="cb19-68"><a href="#cb19-68" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"Metrics:"</span>, <span class="va">self</span>.results)</span>
+<span id="cb19-69"><a href="#cb19-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-70"><a href="#cb19-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-71"><a href="#cb19-71" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb19-72"><a href="#cb19-72" aria-hidden="true" tabindex="-1"></a>    ModelSelectionFlow()</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Пошагово:</p>
+<ol type="1">
+<li><code>start</code> загружает датасет, делит данные на train/test и запускает две ветки.</li>
+<li><code>model_logreg</code> и <code>model_rf</code> обучают свои модели, сохраняют <code>model_name</code> и <code>metrics</code> как артефакты.</li>
+<li><code>join</code> собирает <code>results</code>, выбирает <code>best_model</code> по accuracy и разрешает конфликт артефактов через <code>merge_artifacts</code>.</li>
+<li><code>finalize</code> проверяет наличие <code>ready.txt</code>: без файла шаг падает с ошибкой.</li>
+<li>После создания файла <code>resume</code> переиспользует успешные шаги, выполняет только <code>finalize</code> и <code>end</code>.</li>
+</ol>
+<p>Команды. В свежем проекте первый <code>run</code> получает <code>Run ID</code> 1 и падает на <code>finalize</code>; <code>resume</code> создаёт следующий, успешный run:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> model_selection.py show</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> model_selection.py run                       <span class="co"># run 1: finalize падает</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">touch</span> ready.txt</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> model_selection.py resume                    <span class="co"># создаёт успешный run 2</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> model_selection.py resume <span class="at">--origin-run-id</span> 1  <span class="co"># то же, но явно от упавшего run 1</span></span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Доступ к результатам:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> metaflow <span class="im">import</span> Flow, Step</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> Flow(<span class="st">"ModelSelectionFlow"</span>).latest_successful_run</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run.data.best_model)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run.data.results)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(Step(<span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>pathspec<span class="sc">}</span><span class="ss">/model_logreg"</span>).task.data.metrics)</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="масштабирование-и-production" class="level2">
+<h2 class="anchored" data-anchor-id="масштабирование-и-production">Масштабирование и production</h2>
+<p>Один и тот же flow можно использовать локально для разработки, в облаке для масштаба и в оркестраторе для регулярных production-запусков.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/15-workflow.png" class="img-fluid figure-img"></p>
+<figcaption>Local development → Scale to clouds → Operate in production</figcaption>
+</figure>
+</div>
+<section id="вычисления." class="level3">
+<h3 class="anchored" data-anchor-id="вычисления.">Вычисления.</h3>
+<ul>
+<li>локально flow работает как обычный Python; ветки и <code>foreach</code> используют несколько ядер CPU</li>
+<li><code>@resources</code> – запросить больше CPU, памяти или GPU; задача выполняется в облаке (AWS Batch или Kubernetes), как «компьютер побольше на время одного шага»</li>
+<li>GPU и акселераторы – через <code>@kubernetes(gpu=...)</code> или <code>@batch(gpu=...)</code></li>
+<li>spot-инстансы – дешевле, с автоматическими повторами</li>
+<li><code>@parallel</code> – распределённые вычисления внутри одного шага на эфемерном кластере (например, обучение LLM на нескольких GPU)</li>
+<li><code>parallel_map</code> – распараллеливание обычной Python-функции по ядрам CPU</li>
+<li>тысячи параллельных задач через <code>foreach</code>; управление – <code>--max-workers</code>, <code>--max-num-splits</code></li>
+</ul>
+</section>
+<section id="зависимости." class="level3">
+<h3 class="anchored" data-anchor-id="зависимости.">Зависимости.</h3>
+<ul>
+<li><code>@pypi</code> – Python-пакеты для шага или flow</li>
+<li><code>@conda</code> – окружение Conda</li>
+<li><code>uv</code> – поддержка uv для зависимостей (Metaflow 2.15.8+)</li>
+<li>локальные модули и пакеты автоматически включаются в code package; для системных зависимостей – кастомный Docker-образ</li>
+<li><code>python flow.py package list</code> показывает, что попадёт в code package</li>
+</ul>
+</section>
+<section id="надёжность-и-чекпоинты." class="level3">
+<h3 class="anchored" data-anchor-id="надёжность-и-чекпоинты.">Надёжность и чекпоинты.</h3>
+<ul>
+<li><code>@retry</code> – повторы шага; <code>@catch(var=...)</code> – перехват ошибки и продолжение; <code>@timeout</code> – ограничение времени; <code>@exit_hook</code> – функция при успехе или ошибке</li>
+<li><code>@checkpoint</code> (расширение <code>metaflow-checkpoint</code>) – периодические чекпоинты внутри долгого шага:</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install metaflow-checkpoint</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="at">@checkpoint</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="at">@retry</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="at">@step</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train(<span class="va">self</span>):</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    current.checkpoint.save()</span></code></pre></div><button title="Скопировать текст" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>@checkpoint</code> интегрируется с PyTorch, XGBoost и другими фреймворками</li>
+<li>чекпоинты привязаны к задаче, работают в <code>foreach</code> и между запусками</li>
+<li>это продолжение идеи артефактов: состояние сохраняется не только между шагами, но и внутри шага</li>
+</ul>
+</section>
+<section id="production-оркестрация-и-события." class="level3">
+<h3 class="anchored" data-anchor-id="production-оркестрация-и-события.">Production-оркестрация и события.</h3>
+<ul>
+<li><code>@schedule</code> – запуск по расписанию</li>
+<li><code>@trigger</code> – запуск по событию</li>
+<li><code>@project</code> – несколько production-версий и A/B-тестирование</li>
+<li>интеграции: Argo Workflows, AWS Step Functions, Apache Airflow, Kubeflow</li>
+<li>деплой выполняется без изменения кода flow; конфиги фиксируются в момент деплоя</li>
+<li><code>resume --origin-run-id</code> позволяет разобрать упавший production run локально</li>
+</ul>
+</section>
+<section id="данные-секреты-ноутбуки-и-карточки." class="level3">
+<h3 class="anchored" data-anchor-id="данные-секреты-ноутбуки-и-карточки.">Данные, секреты, ноутбуки и карточки.</h3>
+<ul>
+<li><code>metaflow.S3</code> – быстрый доступ к данным в S3 с отслеживанием lineage</li>
+<li><code>@secrets</code> – секреты и доступы к внешним сервисам</li>
+<li>теги (<code>tag</code>, user/system tags) и namespace – организация и фильтрация запусков</li>
+<li>ноутбуки: <code>NBRunner(Flow).nbrun()</code>; <code>Runner</code> и <code>async_run</code> для программного запуска и стриминга логов</li>
+<li>карточки: компоненты (Markdown, Table, Image, VegaChart), динамические обновляемые карточки, shareable HTML/PDF</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/16-toolkit.png" class="img-fluid figure-img"></p>
+<figcaption>Код с декораторами и шесть возможностей Metaflow</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="источники" class="level2">
+<h2 class="anchored" data-anchor-id="источники">Источники</h2>
+<ul>
+<li><a href="https://docs.metaflow.org/">docs.metaflow.org</a></li>
+<li><a href="https://docs.metaflow.org/introduction/what-is-metaflow">What is Metaflow</a></li>
+<li><a href="https://docs.metaflow.org/metaflow/basics">Creating Flows</a></li>
+<li><a href="https://docs.metaflow.org/metaflow/configuring-flows/introduction">Configuring Flows</a></li>
+<li><a href="https://docs.metaflow.org/metaflow/client">Inspecting Flows and Results (Client API)</a></li>
+<li><a href="https://docs.metaflow.org/metaflow/debugging">Debugging Flows (<code>resume</code>)</a></li>
+<li><a href="https://docs.metaflow.org/metaflow/authoring-flows/introduction">Authoring Flows Incrementally (<code>spin</code>)</a></li>
+<li><a href="https://docs.metaflow.org/production/introduction">Production Deployments</a></li>
+<li><a href="https://enginiring-practices-ml-4e22ab.gitlab.io/1.intro/4.%20seminar_topics.html">Темы семинаров курса</a></li>
+<li><a href="https://github.com/Netflix/metaflow">GitHub: Netflix/metaflow</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Скопировано");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Скопировано");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Прокручиваемый код","output":"Прокручиваемый вывод"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
